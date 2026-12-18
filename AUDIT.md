@@ -15,10 +15,11 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 | A losing approval compare-and-swap could leave a reserved incident approval. | Remove only that invocation's reservation if its plan did not become approved. | Code review and 33 passing local tests; live concurrent approval remains untested. |
 | Opening Workspace blanked the deployed app. | Bind `crypto.randomUUID()` through functions in the two React state initializers. | Browser console showed `TypeError: Illegal invocation`; Workspace rendered after development deployment 5.13.0. |
 | A saved facility remained locally marked unsaved and blocked planning until reselected. | Reload and adopt the canonical persisted facility and revision after saving. | Reproduced in live UI; after deployment 5.14.0, both planning and incident reporting stayed enabled immediately after save. |
+| A matching Jira receipt could be accepted on retry even when its stored start slot, end slot, or slot duration differed from the approved allocation. | Compare all allocation fields before allowing a retry. | New mismatch regression test; 34 local tests, typecheck, lint, build, Forge lint passed; development deployment 5.15.0. Live Jira retry remains untested. |
 
 ## Verification still required
 
-- Signed-in Jira UI: load/save a facility, report an incident, and calculate all three strategies passed on 5.14.0. Have the owner approve and apply, then retry and close the incident.
+- Signed-in Jira UI: load/save a facility, report an incident, and calculate all three strategies passed on 5.14.0. The owner approved one plan. Applying it to Jira, retrying, and closing the incident remain untested; the current browser session has no signed-in Jira tab.
 - Confirm Forge `asUser()` permissions and issue edit behavior through the installed app. Direct Jira REST contract tests do not prove this.
 - Confirm SQL plan/incident/audit paths with realistic saved data; the scheduled self-test verified only facility CRUD and solver execution.
 - Test partial Jira failures and concurrent APPLY requests through the actual resolver.

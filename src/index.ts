@@ -234,11 +234,13 @@ resolver.define('applyRecoveryPlan', async (request) => {
     if (propertyResponse.status !== 404 && !propertyResponse.ok) {
       throw new Error(`Cannot read Shiftpow property on ${issue.key} (${propertyResponse.status}).`);
     }
-    const property = propertyResponse.ok ? (await propertyResponse.json() as { value?: { planId?: string; inputHash?: string; action?: string } }).value : null;
+    const property = propertyResponse.ok ? (await propertyResponse.json() as { value?: { planId?: string; inputHash?: string; action?: string;
+      startSlot?: number | null; endSlot?: number | null; slotHours?: number } }).value : null;
     return decideIssueUpdate({ baselineUpdated: issue.updatedAt, currentUpdated: current.fields.updated,
       labels: current.fields.labels ?? [], property: property ?? null,
       planId: verifiedPlan.id, inputHash: verifiedPlan.inputHash,
-      action: item.action as 'PLANNED' | 'DEFERRED' });
+      action: item.action as 'PLANNED' | 'DEFERRED', startSlot: item.startSlot,
+      endSlot: item.endSlot, slotHours: 0.5 });
   }
 
   for (const item of actions) await inspect(item); // preflight all issues before the first write
