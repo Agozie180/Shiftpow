@@ -21,10 +21,10 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 
 ## Verification still required
 
-- Signed-in Jira UI on 5.16.0 completed one fictional flow through approval, APPLY, Jira readback, and closed outcome. Partial-failure retry remains untested.
+- Signed-in Jira UI on 5.16.0 and 5.17.0 completed fictional flows through approval, APPLY, Jira readback, and closed outcome. A resolver-level simulated label HTTP 500 and confirmed retry passed; a live transport failure remains untested.
 - Forge `asUser()` issue property and label writes succeeded on three fictional SPOW issues. Direct Jira REST readback confirmed matching receipts, labels, status, and due dates. Per-issue authorization under a lower-privilege user remains untested.
 - SQL plan/incident/audit paths ran with saved fictional data through APPLIED and CLOSED states. Concurrent behavior remains untested.
-- Test simulated partial Jira failures and concurrent APPLY requests through the actual resolver; successful sequential reuse is verified but does not exercise these fault paths.
+- Test concurrent APPLY requests through the actual resolver. The resolver-level partial Jira failure, unauthorized account, and stale energy tests passed locally (40/40 tests total).
 - Audit accessibility and responsive layout on the live Forge page.
 - Confluence, Rovo, Teamwork Graph, and MCP remain unimplemented; their feasibility must not be presented as functionality.
 
