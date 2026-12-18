@@ -43,4 +43,18 @@ describe('Jira execution retry guard', () => {
     expect(() => decideIssueUpdate({ ...base, baselineReceipt: priorReceipt,
       property: { ...priorReceipt, planId: 'intervening-plan' } })).toThrow(/another/);
   });
+  it('resumes after a new property was written but the old visible label remains', () => {
+    const initial = decideIssueUpdate({ ...base, baselineReceipt: priorReceipt, property: priorReceipt,
+      labels: ['shiftpow-deferred'] });
+    expect(initial).toEqual({ writeProperty: true, addLabel: true,
+      removeLabel: 'shiftpow-deferred', label: 'shiftpow-planned' });
+    const afterProperty = decideIssueUpdate({ ...base, baselineReceipt: priorReceipt, property: receipt,
+      currentUpdated: 'later', labels: ['shiftpow-deferred'] });
+    expect(afterProperty).toEqual({ writeProperty: false, addLabel: true,
+      removeLabel: 'shiftpow-deferred', label: 'shiftpow-planned' });
+    const afterLabels = decideIssueUpdate({ ...base, baselineReceipt: priorReceipt, property: receipt,
+      currentUpdated: 'later', labels: ['shiftpow-planned'] });
+    expect(afterLabels).toEqual({ writeProperty: false, addLabel: false,
+      removeLabel: null, label: 'shiftpow-planned' });
+  });
 });
