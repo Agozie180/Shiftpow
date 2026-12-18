@@ -17,13 +17,14 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 | A saved facility remained locally marked unsaved and blocked planning until reselected. | Reload and adopt the canonical persisted facility and revision after saving. | Reproduced in live UI; after deployment 5.14.0, both planning and incident reporting stayed enabled immediately after save. |
 | A matching Jira receipt could be accepted on retry even when its stored start slot, end slot, or slot duration differed from the approved allocation. | Compare all allocation fields before allowing a retry. | New mismatch regression test; 34 local tests, typecheck, lint, build, Forge lint passed; development deployment 5.15.0. Live Jira retry remains untested. |
 | Refreshing the fictional demo after its facility had been saved treated it as a new SQL record and could not update stale energy observations. | Preserve the existing revision when loading new fictional observations. | Development deployment 5.16.0; signed-in UI saved the refreshed facility and reported a new incident. |
+| A later disruption using a previously recovered Jira issue would always conflict with its earlier Shiftpow property. | Freeze the prior receipt in the incident, require its plan to be applied and incident closed, then permit replacement only when Jira still has that exact receipt. Remove the opposite Shiftpow label during the new apply. | Two new retry-guard tests; 36 local tests and all static checks passed; Forge 5.17.0 applied a second fictional plan to the same three SPOW issues. Jira REST readback showed only `shiftpow-deferred` and the new matching receipt on each. |
 
 ## Verification still required
 
 - Signed-in Jira UI on 5.16.0 completed one fictional flow through approval, APPLY, Jira readback, and closed outcome. Partial-failure retry remains untested.
 - Forge `asUser()` issue property and label writes succeeded on three fictional SPOW issues. Direct Jira REST readback confirmed matching receipts, labels, status, and due dates. Per-issue authorization under a lower-privilege user remains untested.
 - SQL plan/incident/audit paths ran with saved fictional data through APPLIED and CLOSED states. Concurrent behavior remains untested.
-- Test partial Jira failures and concurrent APPLY requests through the actual resolver.
+- Test simulated partial Jira failures and concurrent APPLY requests through the actual resolver; successful sequential reuse is verified but does not exercise these fault paths.
 - Audit accessibility and responsive layout on the live Forge page.
 - Confluence, Rovo, Teamwork Graph, and MCP remain unimplemented; their feasibility must not be presented as functionality.
 

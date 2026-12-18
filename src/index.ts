@@ -5,7 +5,7 @@ import { planRecovery } from './domain/planner';
 import { migrateSchema } from './storage/schema';
 import api, { route } from '@forge/api';
 import { getFacility, listFacilities, saveFacility, validateFacility } from './storage/facilities';
-import { incidentTypeSchema, issueSnapshotSchema } from './domain/incident';
+import { incidentTypeSchema, issueSnapshotSchema, recoveryReceiptSchema } from './domain/incident';
 import { closeIncident, getIncident, listIncidentAudit, listIncidents, reportIncident } from './storage/incidents';
 import { createHash, randomUUID } from 'node:crypto';
 import { acquireExecutionLease, auditAppliedIssue, decideRecoveryPlan, getRecoveryPlan, listRecoveryPlans,
@@ -106,8 +106,20 @@ resolver.define('reportDisruption', async (request) => {
     const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=status,duedate,updated`);
     if (!response.ok) throw new Error(`Cannot retrieve mapped Jira issue ${key} (${response.status}).`);
     const body = await response.json() as { id: string; key: string; fields: { updated: string; duedate?: string | null; status: { name: string } } };
+    const propertyResponse = await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/shiftpow-recovery`);
+    if (propertyResponse.status !== 404 && !propertyResponse.ok) throw new Error(`Cannot inspect prior recovery on ${key} (${propertyResponse.status}).`);
+    const priorRecoveryReceipt = propertyResponse.ok
+      ? recoveryReceiptSchema.parse((await propertyResponse.json() as { value?: unknown }).value) : null;
+    if (priorRecoveryReceipt) {
+      const priorPlan = await getRecoveryPlan(priorRecoveryReceipt.planId);
+      const priorIncident = await getIncident(priorRecoveryReceipt.incidentId);
+      if (priorPlan?.state !== 'APPLIED' || priorIncident?.status !== 'CLOSED' ||
+          priorPlan.incidentId !== priorRecoveryReceipt.incidentId) {
+        throw new Error(`Prior Shiftpow recovery on ${key} is not finished. Close it before reporting new work.`);
+      }
+    }
     issues.push(issueSnapshotSchema.parse({ id: body.id, key: body.key, updatedAt: body.fields.updated,
-      dueDate: body.fields.duedate ?? null, status: body.fields.status.name }));
+      dueDate: body.fields.duedate ?? null, status: body.fields.status.name, priorRecoveryReceipt }));
   }
   return reportIncident({ id, facilityId, reportedBy: actor, reportedAt: new Date().toISOString(),
     snapshot: { facility: stored.facility, facilityRevision: stored.revision, type, description, issues }, status: 'OPEN' });
@@ -234,10 +246,10 @@ resolver.define('applyRecoveryPlan', async (request) => {
     if (propertyResponse.status !== 404 && !propertyResponse.ok) {
       throw new Error(`Cannot read Shiftpow property on ${issue.key} (${propertyResponse.status}).`);
     }
-    const property = propertyResponse.ok ? (await propertyResponse.json() as { value?: { planId?: string; inputHash?: string; action?: string;
-      startSlot?: number | null; endSlot?: number | null; slotHours?: number } }).value : null;
+    const property = propertyResponse.ok
+      ? recoveryReceiptSchema.parse((await propertyResponse.json() as { value?: unknown }).value) : null;
     return decideIssueUpdate({ baselineUpdated: issue.updatedAt, currentUpdated: current.fields.updated,
-      labels: current.fields.labels ?? [], property: property ?? null,
+      labels: current.fields.labels ?? [], property, baselineReceipt: issue.priorRecoveryReceipt ?? null,
       planId: verifiedPlan.id, inputHash: verifiedPlan.inputHash,
       action: item.action as 'PLANNED' | 'DEFERRED', startSlot: item.startSlot,
       endSlot: item.endSlot, slotHours: 0.5 });
@@ -248,7 +260,7 @@ resolver.define('applyRecoveryPlan', async (request) => {
   let changedIssues = 0;
   for (const item of actions) {
     const current = await inspect(item);
-    if (current.writeProperty || current.addLabel) {
+    if (current.writeProperty || current.addLabel || current.removeLabel) {
       if (changedIssues >= 3) return (await getRecoveryPlan(id))!;
       changedIssues++;
     }
@@ -260,10 +272,14 @@ resolver.define('applyRecoveryPlan', async (request) => {
       });
       if (!response.ok) throw new Error(`Could not write recovery receipt to ${item.issue.key} (${response.status}). Retry after review.`);
     }
-    if (current.addLabel) {
+    if (current.addLabel || current.removeLabel) {
+      const labelUpdates = [
+        ...(current.removeLabel ? [{ remove: current.removeLabel }] : []),
+        ...(current.addLabel ? [{ add: current.label }] : []),
+      ];
       const response = await api.asUser().requestJira(route`/rest/api/3/issue/${item.issue.key}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ update: { labels: [{ add: current.label }] } }),
+        body: JSON.stringify({ update: { labels: labelUpdates } }),
       });
       if (!response.ok) throw new Error(`Could not label Jira issue ${item.issue.key} (${response.status}). Retry to finish the plan.`);
     }
