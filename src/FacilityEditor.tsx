@@ -214,6 +214,7 @@ export function FacilityEditor() {
 
   function loadFictionalDemo() {
     const scenario = fictionalFoodFacility();
+    const existing = saved.find((item) => item.facility.id === scenario.facilityId);
     const keys = ['SPOW-1', 'SPOW-2', 'SPOW-3'];
     setFacility({ id: scenario.facilityId, name: 'FICTIONAL DEMO — Nigerian food facility', currency: 'NGN',
       resources: scenario.resources.map((resource) => ({ ...resource, name: `Fictional ${resource.name}`,
@@ -221,7 +222,7 @@ export function FacilityEditor() {
       equipment: scenario.equipment,
       activities: scenario.activities.map((activity, index) => ({ ...activity, jiraIssueKey: keys[index] })),
       alwaysOnEquipmentIds: scenario.alwaysOnEquipmentIds });
-    setRevision(null); setPlan(null); setIncidents([]); setSelectedIncidentId(''); setRecoveryPlans([]);
+    setRevision(existing?.revision ?? null); setPlan(null); setIncidents([]); setSelectedIncidentId(''); setRecoveryPlans([]);
     setNotice('Fictional demo values loaded locally. Review and save to map SPOW-1 through SPOW-3. These are invented estimates, not measurements.');
   }
 

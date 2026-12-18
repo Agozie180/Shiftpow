@@ -20,7 +20,7 @@ The registered Forge app is installed in Jira on the development demo site `one-
 - SQL-backed incident snapshots, recovery plans, explicit typed approval, separately confirmed Jira application, outcomes, and audit history.
 - A read-only Jira issue lookup and three dedicated fictional demo issues in project `SPOW`.
 
-**Verification limit:** The installed app has been tested in a signed-in Jira browser through fictional facility setup, Jira issue lookup, incident reporting, three recovery strategies, and approval of one plan. The separate Jira application, retry, and final outcome paths are not yet verified. Do not use the current build for real operational decisions. [PROGRESS.md](PROGRESS.md) records exact evidence and blockers.
+**Verification limit:** A fictional incident completed the installed Jira flow through approval, application to three demo issues, and a recorded outcome. Jira REST readback confirmed the issue properties and labels. Partial-failure retry and concurrent execution remain untested. No physical operations or measured savings are claimed. Do not use the current build for real operational decisions. [PROGRESS.md](PROGRESS.md) records exact evidence and blockers.
 
 ## Local checks
 

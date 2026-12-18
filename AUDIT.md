@@ -16,12 +16,13 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 | Opening Workspace blanked the deployed app. | Bind `crypto.randomUUID()` through functions in the two React state initializers. | Browser console showed `TypeError: Illegal invocation`; Workspace rendered after development deployment 5.13.0. |
 | A saved facility remained locally marked unsaved and blocked planning until reselected. | Reload and adopt the canonical persisted facility and revision after saving. | Reproduced in live UI; after deployment 5.14.0, both planning and incident reporting stayed enabled immediately after save. |
 | A matching Jira receipt could be accepted on retry even when its stored start slot, end slot, or slot duration differed from the approved allocation. | Compare all allocation fields before allowing a retry. | New mismatch regression test; 34 local tests, typecheck, lint, build, Forge lint passed; development deployment 5.15.0. Live Jira retry remains untested. |
+| Refreshing the fictional demo after its facility had been saved treated it as a new SQL record and could not update stale energy observations. | Preserve the existing revision when loading new fictional observations. | Development deployment 5.16.0; signed-in UI saved the refreshed facility and reported a new incident. |
 
 ## Verification still required
 
-- Signed-in Jira UI: load/save a facility, report an incident, and calculate all three strategies passed on 5.14.0. The owner approved one plan. Version 5.15.0 loaded in a signed-in browser and displayed the saved facility, incidents, approved option, and audit trail. Applying it to Jira, retrying, and closing the incident remain untested.
-- Confirm Forge `asUser()` permissions and issue edit behavior through the installed app. Direct Jira REST contract tests do not prove this.
-- Confirm SQL plan/incident/audit paths with realistic saved data; the scheduled self-test verified only facility CRUD and solver execution.
+- Signed-in Jira UI on 5.16.0 completed one fictional flow through approval, APPLY, Jira readback, and closed outcome. Partial-failure retry remains untested.
+- Forge `asUser()` issue property and label writes succeeded on three fictional SPOW issues. Direct Jira REST readback confirmed matching receipts, labels, status, and due dates. Per-issue authorization under a lower-privilege user remains untested.
+- SQL plan/incident/audit paths ran with saved fictional data through APPLIED and CLOSED states. Concurrent behavior remains untested.
 - Test partial Jira failures and concurrent APPLY requests through the actual resolver.
 - Audit accessibility and responsive layout on the live Forge page.
 - Confluence, Rovo, Teamwork Graph, and MCP remain unimplemented; their feasibility must not be presented as functionality.
