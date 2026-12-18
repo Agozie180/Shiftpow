@@ -143,4 +143,4 @@ The owner created `Agozie180/Shiftpow` as a private empty GitHub repository. `gh
 
 Final Git read-back confirmed `main` at `b107716e7496398cf1d7a2aa960962e98f01722d` on the private remote, with local `main` tracking `origin/main` and a clean working tree. GitHub metadata still reports an empty description because the CLI integration lacks permission to edit it.
 
-The owner requested correction of the initial commit identity. Inspection showed the root commit attributed to the GitHub handle `Agozie180`, while all four later commits used `Chiagozie <agoziecrypto@gmail.com>`. The published history will be rewritten so author and committer metadata consistently use the latter identity; a verified force push is required because commit IDs change.
+The owner requested one consistent commit identity and clarified it must be `Agozie180` on every commit. Inspection showed the root commit used `Agozie180` while later commits used another local Git identity. All author and committer metadata will be rewritten to the GitHub handle and its no-reply address. A verified force push is required because commit IDs change.
