@@ -1,0 +1,12 @@
+node_modules/
+.tooling/
+.config/
+.local/
+dist/
+coverage/
+.env*
+.agents/
+.codex/
+.aws/
+*.log
+shared/

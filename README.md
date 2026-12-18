@@ -1,0 +1,40 @@
+<p align="center"><img src="assets/shiftpow-mark.svg" alt="Shiftpow logo" width="120" height="120"></p>
+
+# Shiftpow
+
+**Keep your business running when the grid doesn't.** Shiftpow is a Forge Jira app for energy-aware business continuity across Nigeria and other energy-uncertain markets. It does not control electrical equipment or replace industrial safety systems.
+
+## Current development build
+
+The registered Forge app is installed in Jira on the development demo site `one-atlas-s9v1u.atlassian.net`. It provides:
+
+- A clearly fictional Nigerian food-manufacturing scenario with a 24-hour, 30-minute-slot deterministic planner and a deliberately infeasible case.
+- Administrator workspace forms for facilities, equipment, energy resources, and Jira work-energy mapping.
+- SQL-backed incident snapshots, recovery plans, explicit typed approval, separately confirmed Jira application, outcomes, and audit history.
+- A read-only Jira issue lookup and three dedicated fictional demo issues in project `SPOW`.
+
+**Verification limit:** The installed app has been tested in a signed-in Jira browser through fictional facility setup, Jira issue lookup, incident reporting, three recovery strategies, and approval of one plan. The separate Jira application, retry, and final outcome paths are not yet verified. Do not use the current build for real operational decisions. [PROGRESS.md](PROGRESS.md) records exact evidence and blockers.
+
+## Local checks
+
+```sh
+npm ci
+npm test
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The local Forge CLI is at `.tooling/node_modules/.bin/forge`. In this managed environment it uses `XDG_CONFIG_HOME=/workspace/.config`, `XDG_DATA_HOME=/workspace/.local/share`, and `FORGE_PROXY` from the configured HTTPS proxy. The Cloud runtime secret `FORGE_API_KEY` maps to `FORGE_API_TOKEN`; do not store the token in the repository or paste it into chat.
+
+## Demo and architecture
+
+- [DEMO.md](DEMO.md): fictional site data and intended judge walkthrough, with unverified steps identified.
+- [PLAN.md](PLAN.md): phase gates and target architecture.
+- [RESEARCH.md](RESEARCH.md): official platform sources, feasibility notes, and market context.
+- [PROGRESS.md](PROGRESS.md): verified test results and blockers.
+- [AUDIT.md](AUDIT.md): interim confirmed findings and outstanding verification.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

@@ -1,0 +1,26 @@
+# Shiftpow fictional Nigerian demonstration
+
+This scenario represents a food manufacturer in Nigeria without assigning it to any city or state. All names, orders, energy quantities, costs, and results are fictional. No customer adoption or savings are claimed.
+
+## Demo Jira work
+
+The development demo site is `one-atlas-s9v1u.atlassian.net` (Atlassian reports expiry 2027-03-17). A dedicated project, `SPOW` — **Shiftpow Fictional Nigeria Demo** — contains three verified Task issues:
+
+| Issue | Fictional commitment | Jira due date | Suggested equipment |
+| --- | --- | --- | --- |
+| `SPOW-1` | Order A, first food batch | 2026-12-18 | Production oven |
+| `SPOW-2` | Order B, second food batch | 2026-12-19 | Production oven |
+| `SPOW-3` | Order B, packing | 2026-12-19 | Packing line |
+
+Each issue has `shiftpow-demo` and `fictional-data` labels. The demo fixture inside the app is independent and does not silently connect to or change these issues.
+
+## Intended judge walkthrough
+
+1. Open the Shiftpow Jira global page and choose **Demonstration**. Compare the grid-outage and infeasible cases. The former should produce only independently checked feasible allocations; the latter should refuse a plan for mandatory cold storage.
+2. Choose **Workspace** as a Jira administrator and use **Load fictional SPOW demo setup**. This loads invented values and maps `SPOW-1` through `SPOW-3`; it is clearly labeled as fictional and does not save until you review and choose **Save facility**.
+3. Inspect the cold store, oven, packing line, circuits, and manually entered grid/diesel/solar/battery estimates. The source observation timestamp marks when the fictional demo values were loaded, not a physical meter reading. The app rejects snapshots older than four hours at planning time.
+4. Inspect the three mapped Jira issues, different relative deadlines, and production-to-packing dependencies. The current form supports one selected dependency per activity.
+5. Save, report a disruption, calculate and compare recovery options. Inspect scheduled/deferred work and cost. Type the exact plan approval confirmation, then the separate APPLY confirmation to write a Shiftpow issue property and planned/deferred label to the mapped Jira issues.
+6. Record actual cost, actual hours, and lessons, or escalate when no feasible option exists. Review the audit trail.
+
+**Verification status:** The project and three issues were created and read through direct Jira REST requests. The Forge app UI, SQL migration, resolver invocation, approval, and Jira execution remain untested in a signed-in browser session. Do not present this walkthrough as independently reproducible until those gates pass. See `PROGRESS.md`.

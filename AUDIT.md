@@ -1,0 +1,30 @@
+# Shiftpow interim engineering audit
+
+Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completion gate. Findings below are based on code inspection, named tests, and Forge logs; untested paths are not called defects or successes.
+
+## CONFIRMED and addressed
+
+| Finding | Fix | Evidence |
+| --- | --- | --- |
+| Blank solar forecast entries could become `0 kW`. | Require 48 nonblank finite nonnegative entries. | `energy.test.ts` regression; 33 tests pass. |
+| Solver output was independently checked for energy, but not schedule order and deadlines. | Added independent schedule checker and rejection to `UNKNOWN`. | `schedule-check.test.ts` covers mandatory work, overlap, dependencies, deadlines. |
+| A partial final-outcome write could allow a conflicting retry after incident closure. | Added one outcome record per incident before closure. | Code review and SQL migration v005; live outcome race remains untested. |
+| Two plans for one incident could be approved. | Added unique incident approval reservation. | SQL migration v006 applied in Forge; concurrent approval behavior remains untested. |
+| Large allocation arrays could exceed SQL `TEXT` capacity. | Widened plan result to `MEDIUMTEXT`. | Forge type documentation; migration v007 applied in Forge. |
+| Concurrent APPLY calls could write the same Jira issue at once. | Added an expiring per-plan SQL lease. | Forge probe at 06:44:01 UTC applied v008, blocked a competing writer, and reacquired after release; real concurrent Jira APPLY remains untested. |
+| A losing approval compare-and-swap could leave a reserved incident approval. | Remove only that invocation's reservation if its plan did not become approved. | Code review and 33 passing local tests; live concurrent approval remains untested. |
+| Opening Workspace blanked the deployed app. | Bind `crypto.randomUUID()` through functions in the two React state initializers. | Browser console showed `TypeError: Illegal invocation`; Workspace rendered after development deployment 5.13.0. |
+| A saved facility remained locally marked unsaved and blocked planning until reselected. | Reload and adopt the canonical persisted facility and revision after saving. | Reproduced in live UI; after deployment 5.14.0, both planning and incident reporting stayed enabled immediately after save. |
+
+## Verification still required
+
+- Signed-in Jira UI: load/save a facility, report an incident, and calculate all three strategies passed on 5.14.0. Have the owner approve and apply, then retry and close the incident.
+- Confirm Forge `asUser()` permissions and issue edit behavior through the installed app. Direct Jira REST contract tests do not prove this.
+- Confirm SQL plan/incident/audit paths with realistic saved data; the scheduled self-test verified only facility CRUD and solver execution.
+- Test partial Jira failures and concurrent APPLY requests through the actual resolver.
+- Audit accessibility and responsive layout on the live Forge page.
+- Confluence, Rovo, Teamwork Graph, and MCP remain unimplemented; their feasibility must not be presented as functionality.
+
+## NEEDS OWNER DECISION
+
+None identified at this interim stage. The user already chose the 24-hour, 30-minute planning horizon and prioritized a reliable Jira core over bonus integrations.

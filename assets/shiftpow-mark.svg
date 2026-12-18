@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-labelledby="title description">
+  <title id="title">Shiftpow logo</title>
+  <desc id="description">A white energy bolt crossing a dark blue circular mark with a green continuity arc.</desc>
+  <circle cx="120" cy="120" r="112" fill="#123047"/>
+  <path d="M47 150a78 78 0 0 0 142 26" fill="none" stroke="#54C49D" stroke-width="14" stroke-linecap="round"/>
+  <path d="M145 36 83 128h38l-24 76 68-100h-39z" fill="#F8FAFC"/>
+</svg>
