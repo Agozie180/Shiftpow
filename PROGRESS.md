@@ -152,3 +152,5 @@ Continued the Phase 5 gate. Before changes, 33/33 tests, typecheck, ESLint, and 
 Added a minimal GitHub Actions CI workflow for pushes to `main` and pull requests: Node 22, `npm ci`, tests, typecheck, ESLint, and build, with `contents: read` permission. Local YAML parse and `git diff --check` passed. The hosted workflow result is pending the first GitHub run and must not be treated as a passed CI gate until observed.
 
 GitHub Actions run `50396805432` for commit `c26ea22` passed `npm ci`, 34 tests, typecheck, ESLint, and build. The run warned that `actions/checkout@v4` and `actions/setup-node@v4` target deprecated Node 20 action runtimes. Verified both public `v5` Git tags and upgraded the workflow; the replacement run is pending.
+
+GitHub Actions run `50396961669` for commit `b5df9ee` completed successfully with checkout/setup-node v5, `npm ci`, tests, typecheck, ESLint, and build; no deprecation annotation appeared. Added the workflow's live status badge to README. CI proves local code checks on Node 22; it does not verify Forge Jira APPLY, Confluence, Rovo, or other later phases.

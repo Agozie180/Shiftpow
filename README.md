@@ -7,6 +7,7 @@
 ![Integration: Jira](https://img.shields.io/badge/Integration-Jira-0052CC)
 ![Language: TypeScript](https://img.shields.io/badge/Language-TypeScript-3178C6)
 ![Status: Development](https://img.shields.io/badge/Status-Development-orange)
+[![CI](https://github.com/Agozie180/Shiftpow/actions/workflows/ci.yml/badge.svg)](https://github.com/Agozie180/Shiftpow/actions/workflows/ci.yml)
 
 **Keep your business running when the grid doesn't.** Shiftpow is a Forge Jira app for energy-aware business continuity across Nigeria and other energy-uncertain markets. It does not control electrical equipment or replace industrial safety systems.
 
