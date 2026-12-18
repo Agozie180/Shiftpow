@@ -19,7 +19,7 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 
 ## Verification still required
 
-- Signed-in Jira UI: load/save a facility, report an incident, and calculate all three strategies passed on 5.14.0. The owner approved one plan. Applying it to Jira, retrying, and closing the incident remain untested; the current browser session has no signed-in Jira tab.
+- Signed-in Jira UI: load/save a facility, report an incident, and calculate all three strategies passed on 5.14.0. The owner approved one plan. Version 5.15.0 loaded in a signed-in browser and displayed the saved facility, incidents, approved option, and audit trail. Applying it to Jira, retrying, and closing the incident remain untested.
 - Confirm Forge `asUser()` permissions and issue edit behavior through the installed app. Direct Jira REST contract tests do not prove this.
 - Confirm SQL plan/incident/audit paths with realistic saved data; the scheduled self-test verified only facility CRUD and solver execution.
 - Test partial Jira failures and concurrent APPLY requests through the actual resolver.
