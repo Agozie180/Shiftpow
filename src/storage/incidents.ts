@@ -47,6 +47,12 @@ export async function reportIncident(record: IncidentRecord): Promise<IncidentRe
 export type IncidentOutcome = { resolution: 'RECOVERED' | 'ESCALATED';
   actualCost: number | null; actualHours: number | null; lessons: string };
 
+export async function getIncidentOutcome(id: string): Promise<IncidentOutcome | null> {
+  const result = await sql.prepare<{ outcome_json: string }>('SELECT outcome_json FROM incident_outcomes WHERE incident_id = ?')
+    .bindParams(id).execute();
+  return result.rows[0] ? JSON.parse(result.rows[0].outcome_json) as IncidentOutcome : null;
+}
+
 export async function closeIncident(id: string, actor: string, outcome: IncidentOutcome): Promise<IncidentRecord> {
   const incident = await getIncident(id);
   if (!incident) throw new Error('Incident was not found.');

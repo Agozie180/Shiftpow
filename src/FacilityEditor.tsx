@@ -44,6 +44,9 @@ export function FacilityEditor() {
   const [decisionText, setDecisionText] = useState('');
   const [outcome, setOutcome] = useState({ resolution: 'RECOVERED' as 'RECOVERED' | 'ESCALATED', actualCost: '', actualHours: '', lessons: '' });
   const [audit, setAudit] = useState<{ action: string; actorId: string; at: string; detail: unknown }[]>([]);
+  const [confluenceSpaceKey, setConfluenceSpaceKey] = useState('');
+  const [exportConfirmation, setExportConfirmation] = useState('');
+  const [exportedPage, setExportedPage] = useState<{ pageId: string; spaceKey: string } | null>(null);
   const [equipmentDraft, setEquipmentDraft] = useState({ name: '', circuitId: '', runningKW: '', startupKW: '', mandatory: false });
   const [resourceDraft, setResourceDraft] = useState({ name: '', kind: 'grid' as ResourceKind, circuits: '', capacityKW: '',
     availableEnergyKWh: '', costPerKWh: '', fuelQuantity: '', fuelUnitsPerKWh: '', batteryReserveKWh: '', solarForecast: '', available: true });
@@ -151,7 +154,7 @@ export function FacilityEditor() {
   }
 
   async function selectIncident(id: string) {
-    setSelectedIncidentId(id); setError('');
+    setSelectedIncidentId(id); setError(''); setExportedPage(null); setExportConfirmation('');
     try {
       const [plans, events] = await Promise.all([
         invoke<RecoveryPlanRecord[]>('listRecoveryPlans', { incidentId: id }),
@@ -205,6 +208,17 @@ export function FacilityEditor() {
       setAudit(await invoke<typeof audit>('listIncidentAudit', { id: selectedIncidentId }));
       setNotice('Incident outcome recorded.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not record outcome.'); }
+    finally { setBusy(false); }
+  }
+
+  async function exportIncident(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      const result = await invoke<{ pageId: string; spaceKey: string; existing: boolean }>('exportIncidentToConfluence', {
+        id: selectedIncidentId, spaceKey: confluenceSpaceKey, confirmation: exportConfirmation });
+      setExportedPage(result); setExportConfirmation('');
+      setNotice(result.existing ? 'Existing Confluence incident report found.' : 'Incident report created in Confluence.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not export to Confluence.'); }
     finally { setBusy(false); }
   }
 
@@ -326,6 +340,12 @@ export function FacilityEditor() {
         <label>Actual operating duration (hours, optional)<input type="number" min="0" step="any" value={outcome.actualHours} onChange={(event) => setOutcome({ ...outcome, actualHours: event.target.value })} /></label>
         <label className="wide">Operational lessons<textarea maxLength={2000} rows={3} value={outcome.lessons} onChange={(event) => setOutcome({ ...outcome, lessons: event.target.value })} /></label>
       </div><button type="submit" disabled={busy}>Record final outcome</button></form>}
+      {selectedIncident?.status === 'CLOSED' && <form onSubmit={exportIncident} className="config-form"><h3>Confluence report</h3><p>Publish the frozen incident, mapped Jira work, recovery options, and recorded outcome to a Confluence space you can edit. The report is a historical record and contains no live energy readings.</p>
+        <div className="field-grid"><label>Confluence space key<input required maxLength={50} pattern="[A-Za-z][A-Za-z0-9_-]*" value={confluenceSpaceKey} onChange={(event) => setConfluenceSpaceKey(event.target.value)} /></label>
+        <label>Type EXPORT {selectedIncidentId}<input required value={exportConfirmation} onChange={(event) => setExportConfirmation(event.target.value)} /></label></div>
+        <button type="submit" disabled={busy || exportConfirmation !== `EXPORT ${selectedIncidentId}`}>Export report</button>
+        {exportedPage && <p>Confluence page ID: {exportedPage.pageId} in {exportedPage.spaceKey}.</p>}
+      </form>}
       <h3>Audit trail</h3><ul className="plain-list">{audit.map((event, index) => <li key={`${event.at}-${index}`}><details><summary>{new Date(event.at).toLocaleString()} · {event.action} · actor {event.actorId}</summary><pre>{JSON.stringify(event.detail, null, 2)}</pre></details></li>)}</ul>
     </div>}
     {error && <div role="alert" className="status error">{error}</div>}{notice && <div role="status" className="status">{notice}</div>}

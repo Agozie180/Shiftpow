@@ -26,7 +26,7 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 - SQL plan/incident/audit paths ran with saved fictional data through APPLIED and CLOSED states. Concurrent behavior remains untested.
 - Test concurrent APPLY requests through the actual resolver. The resolver-level partial Jira failure, unauthorized account, and stale energy tests passed locally (40/40 tests total).
 - Audit accessibility and responsive layout on the live Forge page.
-- Confluence, Rovo, Teamwork Graph, and MCP remain unimplemented; their feasibility must not be presented as functionality.
+- Confluence closed-incident export is deployed in Forge 6.0.0 but stopped at Atlassian's new user consent prompt during live testing; page creation and readback remain unverified. Rovo, Teamwork Graph, and MCP remain unimplemented.
 
 ## NEEDS OWNER DECISION
 

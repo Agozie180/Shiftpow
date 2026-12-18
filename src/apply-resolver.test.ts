@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   leaseAcquires: 0,
   leaseReleases: 0,
   isAdmin: true,
+  confluencePage: null as null | { id: string; title: string; body: { storage: { value: string } } },
+  confluenceWrites: 0,
 }));
 
 vi.mock('@forge/resolver', () => ({ default: class {
@@ -25,7 +27,18 @@ vi.mock('@forge/resolver', () => ({ default: class {
 vi.mock('@forge/api', () => ({
   route: (parts: TemplateStringsArray, ...values: string[]) =>
     parts.reduce((path, part, index) => path + part + (values[index] ?? ''), ''),
-  default: { asUser: () => ({ requestJira: async (path: string, options?: { method?: string; body?: string }) => {
+  default: { asUser: () => ({ requestConfluence: async (path: string, options?: { method?: string; body?: string }) => {
+    const response = (status: number, body: unknown = {}) => ({ ok: status >= 200 && status < 300,
+      status, json: async () => body });
+    if (path.includes('/space/')) return response(200, { key: 'ITS' });
+    if (options?.method === 'POST') {
+      state.confluenceWrites++;
+      const input = JSON.parse(options.body!) as { title: string; body: { storage: { value: string } } };
+      state.confluencePage = { id: 'page-1', title: input.title, body: input.body };
+      return response(200, { id: 'page-1' });
+    }
+    return response(200, { results: state.confluencePage ? [state.confluencePage] : [] });
+  }, requestJira: async (path: string, options?: { method?: string; body?: string }) => {
     const response = (status: number, body: unknown = {}) => ({ ok: status >= 200 && status < 300,
       status, json: async () => body });
     if (path.includes('/mypermissions')) return response(200, { permissions: { ADMINISTER: { havePermission: state.isAdmin } } });
@@ -51,9 +64,11 @@ vi.mock('./storage/facilities', async () => {
   const { z } = await import('zod');
   return { facilitySchema: z.any(), getFacility: async () => state.facility };
 });
-vi.mock('./storage/incidents', () => ({ getIncident: async () => state.incident }));
+vi.mock('./storage/incidents', () => ({ getIncident: async () => state.incident,
+  getIncidentOutcome: async () => ({ resolution: 'ESCALATED', actualCost: null, actualHours: null, lessons: 'Fictional QA' }) }));
 vi.mock('./storage/plans', () => ({
   getRecoveryPlan: async () => state.plan,
+  listRecoveryPlans: async () => state.plan ? [state.plan] : [],
   acquireExecutionLease: async () => { state.leaseAcquires++; },
   releaseExecutionLease: async () => { state.leaseReleases++; },
   markPlanApplying: async () => { state.plan!.state = 'APPLYING'; return state.plan; },
@@ -86,6 +101,28 @@ beforeEach(() => {
   state.propertyWrites = 0; state.labelWrites = 0; state.auditWrites = 0;
   state.leaseAcquires = 0; state.leaseReleases = 0;
   state.isAdmin = true;
+  state.confluencePage = null; state.confluenceWrites = 0;
+});
+
+describe('Confluence export resolver', () => {
+  it('requires closure and exact confirmation before creating a page', async () => {
+    const exportReport = (handler as unknown as Record<string, (request: unknown) => Promise<unknown>>).exportIncidentToConfluence;
+    const payload = { id: incidentId, spaceKey: 'ITS', confirmation: `EXPORT ${incidentId}` };
+    await expect(exportReport({ payload, context: { accountId: 'test-manager' } })).rejects.toThrow(/Close the incident/);
+    expect(state.confluenceWrites).toBe(0);
+    state.incident!.status = 'CLOSED';
+    await expect(exportReport({ payload: { ...payload, confirmation: '' }, context: { accountId: 'test-manager' } })).rejects.toThrow(/exact typed confirmation/);
+    expect(state.confluenceWrites).toBe(0);
+  });
+  it('creates one report and finds it on a confirmed retry', async () => {
+    const exportReport = (handler as unknown as Record<string, (request: unknown) => Promise<unknown>>).exportIncidentToConfluence;
+    state.incident!.status = 'CLOSED';
+    const request = { payload: { id: incidentId, spaceKey: 'ITS', confirmation: `EXPORT ${incidentId}` },
+      context: { accountId: 'test-manager' } };
+    await expect(exportReport(request)).resolves.toMatchObject({ pageId: 'page-1', existing: false });
+    await expect(exportReport(request)).resolves.toMatchObject({ pageId: 'page-1', existing: true });
+    expect(state.confluenceWrites).toBe(1);
+  });
 });
 
 describe('Forge APPLY resolver with a simulated partial Jira failure', () => {
