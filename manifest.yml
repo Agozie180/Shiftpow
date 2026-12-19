@@ -1,4 +1,13 @@
 modules:
+  rovo:mcp:
+    - key: shiftpow-continuity-mcp
+      name: Shiftpow continuity tools
+      tools:
+        - shiftpow-list-facilities
+        - shiftpow-read-energy
+        - shiftpow-read-incidents
+        - shiftpow-read-recovery-options
+        - shiftpow-simulate-solar
   rovo:agent:
     - key: shiftpow-continuity-agent
       name: Shiftpow continuity analyst
@@ -123,6 +132,13 @@ permissions:
     - write:page:confluence
     - write:confluence-content
 app:
+  rovo:
+    tag: shiftpow
+    description: Read energy observations, incidents, and deterministic recovery scenarios.
+    keywords:
+      - energy
+      - continuity
+      - recovery
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/576c3c6f-4c89-4006-b5fd-5b5490968b5d
