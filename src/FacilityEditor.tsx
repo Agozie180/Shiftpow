@@ -249,7 +249,8 @@ export function FacilityEditor() {
         observedAt: new Date().toISOString() })),
       equipment: scenario.equipment,
       activities: scenario.activities.map((activity, index) => ({ ...activity, jiraIssueKey: keys[index] })),
-      alwaysOnEquipmentIds: scenario.alwaysOnEquipmentIds });
+      alwaysOnEquipmentIds: scenario.alwaysOnEquipmentIds,
+      operatingProcedures: existing?.facility.operatingProcedures ?? [] });
     setRevision(existing?.revision ?? null); setPlan(null); setIncidents([]); setSelectedIncidentId(''); setRecoveryPlans([]);
     setNotice('Fictional demo values loaded locally. Review and save to map SPOW-1 through SPOW-3. These are invented estimates, not measurements.');
   }
