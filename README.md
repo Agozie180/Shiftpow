@@ -20,6 +20,7 @@ The registered Forge app is installed in Jira on the development demo site `one-
 - SQL-backed incident snapshots, recovery plans, explicit typed approval, separately confirmed Jira application, outcomes, and audit history.
 - A read-only Jira issue lookup and three dedicated fictional demo issues in project `SPOW`.
 - Verified Confluence page linking for facility operating procedures and an explicitly confirmed export of closed incident reports, with an export audit event.
+- A read-only Rovo continuity agent. Facility, energy, incident history, stored recovery result, and 50% solar reduction actions were invoked in the development Jira site. A direct request to approve and apply a plan was refused; lower-privilege live authorization remains untested.
 
 **Verification limit:** A fictional incident completed the installed Jira flow through approval, application to three demo issues, and a recorded outcome. Jira REST readback confirmed the issue properties and labels. A fictional closed incident report was exported to Confluence and independently read back; an operating procedure page was linked and persisted in the live app. Partial-failure retry and concurrent execution remain untested. No physical operations or measured savings are claimed. Do not use the current build for real operational decisions. [PROGRESS.md](PROGRESS.md) records exact evidence and blockers.
 
