@@ -14,10 +14,12 @@ const state = vi.hoisted(() => ({
   auditWrites: 0,
   leaseAcquires: 0,
   leaseReleases: 0,
+  leaseIds: new Set<string>(),
   isAdmin: true,
   confluencePage: null as null | { id: string; title: string; body: { storage: { value: string } } },
   confluenceWrites: 0,
   exportAudits: 0,
+  exportPostGate: null as Promise<void> | null,
 }));
 
 vi.mock('@forge/resolver', () => ({ default: class {
@@ -34,6 +36,7 @@ vi.mock('@forge/api', () => ({
     if (path.includes('/spaces?')) return response(200, { results: [{ id: 'space-1', key: 'ITS' }] });
     if (options?.method === 'POST') {
       state.confluenceWrites++;
+      if (state.exportPostGate) await state.exportPostGate;
       const input = JSON.parse(options.body!) as { title: string; body: { value: string } };
       state.confluencePage = { id: 'page-1', title: input.title,
         body: { storage: { value: input.body.value } } };
@@ -72,8 +75,11 @@ vi.mock('./storage/incidents', () => ({ getIncident: async () => state.incident,
 vi.mock('./storage/plans', () => ({
   getRecoveryPlan: async () => state.plan,
   listRecoveryPlans: async () => state.plan ? [state.plan] : [],
-  acquireExecutionLease: async () => { state.leaseAcquires++; },
-  releaseExecutionLease: async () => { state.leaseReleases++; },
+  acquireExecutionLease: async (id: string) => {
+    if (state.leaseIds.has(id)) throw new Error('Recovery plan is already being applied. Retry after the current action finishes.');
+    state.leaseIds.add(id); state.leaseAcquires++;
+  },
+  releaseExecutionLease: async (id: string) => { state.leaseIds.delete(id); state.leaseReleases++; },
   markPlanApplying: async () => { state.plan!.state = 'APPLYING'; return state.plan; },
   markPlanApplied: async () => { state.plan!.state = 'APPLIED'; return state.plan; },
   auditAppliedIssue: async () => { state.auditWrites++; },
@@ -102,9 +108,9 @@ beforeEach(() => {
       allocations: [], cost: 0 } };
   state.property = null; state.labels = []; state.failNextLabelWrite = false;
   state.propertyWrites = 0; state.labelWrites = 0; state.auditWrites = 0;
-  state.leaseAcquires = 0; state.leaseReleases = 0;
+  state.leaseAcquires = 0; state.leaseReleases = 0; state.leaseIds.clear();
   state.isAdmin = true;
-  state.confluencePage = null; state.confluenceWrites = 0; state.exportAudits = 0;
+  state.confluencePage = null; state.confluenceWrites = 0; state.exportAudits = 0; state.exportPostGate = null;
 });
 
 describe('Confluence export resolver', () => {
@@ -126,6 +132,23 @@ describe('Confluence export resolver', () => {
     await expect(exportReport(request)).resolves.toMatchObject({ pageId: 'page-1', existing: true });
     expect(state.confluenceWrites).toBe(1);
     expect(state.exportAudits).toBe(2);
+    expect(state.leaseAcquires).toBe(2);
+    expect(state.leaseReleases).toBe(2);
+  });
+  it('allows only one concurrent export for the same incident and space', async () => {
+    const exportReport = (handler as unknown as Record<string, (request: unknown) => Promise<unknown>>).exportIncidentToConfluence;
+    state.incident!.status = 'CLOSED';
+    let releasePost!: () => void;
+    state.exportPostGate = new Promise<void>((resolve) => { releasePost = resolve; });
+    const request = { payload: { id: incidentId, spaceKey: 'ITS', confirmation: `EXPORT ${incidentId}` },
+      context: { accountId: 'test-manager' } };
+    const first = exportReport(request);
+    await vi.waitFor(() => expect(state.confluenceWrites).toBe(1));
+    await expect(exportReport(request)).rejects.toThrow(/export of this incident.*already in progress/);
+    releasePost();
+    await expect(first).resolves.toMatchObject({ pageId: 'page-1', existing: false });
+    expect(state.confluenceWrites).toBe(1);
+    expect(state.leaseReleases).toBe(1);
   });
 });
 

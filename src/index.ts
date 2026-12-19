@@ -344,6 +344,19 @@ resolver.define('exportIncidentToConfluence', async (request) => {
   if (!incident || incident.status !== 'CLOSED') throw new Error('Close the incident before exporting a report.');
   const outcome = await getIncidentOutcome(id);
   if (!outcome) throw new Error('The incident has no recorded outcome.');
+  // Forge SQL's installation-scoped lease serializes page lookup and creation.
+  // The key is distinct from plan IDs, and a killed invocation releases it after 60 seconds.
+  const leaseId = `confluence-${createHash('sha256').update(`${id}\0${spaceKey}`).digest('hex')}`;
+  const token = randomUUID();
+  try {
+    await acquireExecutionLease(leaseId, token, Date.now());
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Recovery plan is already being applied.')) {
+      throw new Error('An export of this incident to this Confluence space is already in progress. Retry shortly.');
+    }
+    throw error;
+  }
+  try {
   const spaceResponse = await api.asApp().requestConfluence(route`/wiki/api/v2/spaces?keys=${spaceKey}&limit=1`);
   if (!spaceResponse.ok) throw new Error(`Cannot access Confluence space ${spaceKey} (${spaceResponse.status}).`);
   const spaces = await spaceResponse.json() as { results?: { id: string; key: string }[] };
@@ -369,6 +382,9 @@ resolver.define('exportIncidentToConfluence', async (request) => {
   const page = await created.json() as { id: string };
   await auditIncidentExport(id, actor, spaceKey, page.id);
   return { pageId: page.id, existing: false, spaceKey };
+  } finally {
+    await releaseExecutionLease(leaseId, token);
+  }
 });
 
 export const handler = resolver.getDefinitions();
