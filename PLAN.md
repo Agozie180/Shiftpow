@@ -6,7 +6,7 @@ Native Forge decision support for energy disruptions, not electrical control or 
 
 ## Architecture
 
-Target architecture: TypeScript domain models and validation; pure unit-safe energy calculations and deterministic planner; Forge service and authorization layer; Forge SQL repositories scoped per installation; Jira and Confluence adapters; Custom UI. Model incompatible circuits explicitly. Plans retain input snapshots and version stamps. Approval verifies authorization and freshness, and Jira writes use idempotent execution records with partial-failure recovery. Implementation and verification status are in PROGRESS.md; Confluence is not implemented yet.
+Target architecture: TypeScript domain models and validation; pure unit-safe energy calculations and deterministic planner; Forge service and authorization layer; Forge SQL repositories scoped per installation; Jira and Confluence adapters; Custom UI. Model incompatible circuits explicitly. Plans retain input snapshots and version stamps. Approval verifies authorization and freshness, and Jira writes use idempotent execution records with partial-failure recovery. Implementation and verification status are in PROGRESS.md. Closed-incident Confluence export is verified; other Phase 6 work remains open.
 
 ### Domain and data flow
 

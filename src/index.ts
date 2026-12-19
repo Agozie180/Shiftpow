@@ -6,7 +6,7 @@ import { migrateSchema } from './storage/schema';
 import api, { route } from '@forge/api';
 import { getFacility, listFacilities, saveFacility, validateFacility } from './storage/facilities';
 import { incidentTypeSchema, issueSnapshotSchema, recoveryReceiptSchema } from './domain/incident';
-import { closeIncident, getIncident, getIncidentOutcome, listIncidentAudit, listIncidents, reportIncident } from './storage/incidents';
+import { auditIncidentExport, closeIncident, getIncident, getIncidentOutcome, listIncidentAudit, listIncidents, reportIncident } from './storage/incidents';
 import { incidentReportStorage, incidentReportTitle } from './domain/report';
 import { createHash, randomUUID } from 'node:crypto';
 import { acquireExecutionLease, auditAppliedIssue, decideRecoveryPlan, getRecoveryPlan, listRecoveryPlans,
@@ -321,29 +321,35 @@ resolver.define('exportIncidentToConfluence', async (request) => {
   const id = z.uuid().parse(request.payload?.id);
   const spaceKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,49}$/).parse(request.payload?.spaceKey);
   if (request.payload?.confirmation !== `EXPORT ${id}`) throw new Error('Export requires an exact typed confirmation.');
+  const actor = z.string().min(1).parse(request.context.accountId);
   const incident = await getIncident(id);
   if (!incident || incident.status !== 'CLOSED') throw new Error('Close the incident before exporting a report.');
   const outcome = await getIncidentOutcome(id);
   if (!outcome) throw new Error('The incident has no recorded outcome.');
-  const spaceResponse = await api.asUser().requestConfluence(route`/wiki/rest/api/space/${spaceKey}`);
+  const spaceResponse = await api.asApp().requestConfluence(route`/wiki/api/v2/spaces?keys=${spaceKey}&limit=1`);
   if (!spaceResponse.ok) throw new Error(`Cannot access Confluence space ${spaceKey} (${spaceResponse.status}).`);
+  const spaces = await spaceResponse.json() as { results?: { id: string; key: string }[] };
+  const space = spaces.results?.find((item) => item.key === spaceKey);
+  if (!space) throw new Error(`Confluence space ${spaceKey} was not found or is not accessible.`);
   const title = incidentReportTitle(incident);
-  const search = await api.asUser().requestConfluence(route`/wiki/rest/api/content?spaceKey=${spaceKey}&title=${title}&expand=body.storage&limit=2`);
+  const search = await api.asApp().requestConfluence(route`/wiki/api/v2/pages?space-id=${space.id}&title=${title}&body-format=storage&limit=2`);
   if (!search.ok) throw new Error(`Cannot check for an existing Confluence report (${search.status}).`);
   const existing = await search.json() as { results?: { id: string; title: string; body?: { storage?: { value?: string } } }[] };
   const match = existing.results?.find((page) => page.title === title);
   if (match) {
     if (!match.body?.storage?.value?.includes(id)) throw new Error('A Confluence page with this title already exists but does not match this incident.');
+    await auditIncidentExport(id, actor, spaceKey, match.id);
     return { pageId: match.id, existing: true, spaceKey };
   }
   const body = incidentReportStorage(incident, outcome, await listRecoveryPlans(id));
-  const created = await api.asUser().requestConfluence(route`/wiki/rest/api/content`, {
+  const created = await api.asApp().requestConfluence(route`/wiki/api/v2/pages`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type: 'page', title, space: { key: spaceKey },
-      body: { storage: { value: body, representation: 'storage' } } }),
+    body: JSON.stringify({ spaceId: space.id, status: 'current', title,
+      body: { value: body, representation: 'storage' } }),
   });
   if (!created.ok) throw new Error(`Confluence could not create the incident report (${created.status}).`);
   const page = await created.json() as { id: string };
+  await auditIncidentExport(id, actor, spaceKey, page.id);
   return { pageId: page.id, existing: false, spaceKey };
 });
 

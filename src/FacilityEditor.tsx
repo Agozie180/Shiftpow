@@ -217,6 +217,7 @@ export function FacilityEditor() {
       const result = await invoke<{ pageId: string; spaceKey: string; existing: boolean }>('exportIncidentToConfluence', {
         id: selectedIncidentId, spaceKey: confluenceSpaceKey, confirmation: exportConfirmation });
       setExportedPage(result); setExportConfirmation('');
+      setAudit(await invoke<typeof audit>('listIncidentAudit', { id: selectedIncidentId }));
       setNotice(result.existing ? 'Existing Confluence incident report found.' : 'Incident report created in Confluence.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not export to Confluence.'); }
     finally { setBusy(false); }

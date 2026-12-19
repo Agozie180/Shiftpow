@@ -1,4 +1,5 @@
 import sql, { type UpdateQueryResponse } from '@forge/sql';
+import { createHash } from 'node:crypto';
 import { incidentSnapshotSchema, type IncidentSnapshot } from '../domain/incident';
 
 type Row = { id: string; facility_id: string; reported_by: string; reported_at: string;
@@ -88,4 +89,17 @@ export async function listIncidentAudit(id: string): Promise<{ action: string; a
     .bindParams(id).execute();
   return result.rows.map((row) => ({ action: row.action, actorId: row.actor_id, at: row.at_time,
     detail: JSON.parse(row.detail_json) as unknown }));
+}
+
+export async function auditIncidentExport(id: string, actor: string, spaceKey: string, pageId: string): Promise<void> {
+  const auditId = `confluence-${id}-${createHash('sha256').update(spaceKey).digest('hex').slice(0, 12)}`;
+  const detail = JSON.stringify({ spaceKey, pageId });
+  const existing = await sql.prepare<{ detail_json: string }>('SELECT detail_json FROM audit_events WHERE id = ?')
+    .bindParams(auditId).execute();
+  if (existing.rows.length) {
+    if (existing.rows[0].detail_json !== detail) throw new Error('A different Confluence page was recorded for this incident and space.');
+    return;
+  }
+  await sql.prepare<UpdateQueryResponse>('INSERT INTO audit_events (id, incident_id, actor_id, action, at_time, detail_json) VALUES (?, ?, ?, ?, ?, ?)')
+    .bindParams(auditId, id, actor, 'EXPORTED_CONFLUENCE', new Date().toISOString(), detail).execute();
 }

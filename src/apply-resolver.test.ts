@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   isAdmin: true,
   confluencePage: null as null | { id: string; title: string; body: { storage: { value: string } } },
   confluenceWrites: 0,
+  exportAudits: 0,
 }));
 
 vi.mock('@forge/resolver', () => ({ default: class {
@@ -27,18 +28,19 @@ vi.mock('@forge/resolver', () => ({ default: class {
 vi.mock('@forge/api', () => ({
   route: (parts: TemplateStringsArray, ...values: string[]) =>
     parts.reduce((path, part, index) => path + part + (values[index] ?? ''), ''),
-  default: { asUser: () => ({ requestConfluence: async (path: string, options?: { method?: string; body?: string }) => {
+  default: { asApp: () => ({ requestConfluence: async (path: string, options?: { method?: string; body?: string }) => {
     const response = (status: number, body: unknown = {}) => ({ ok: status >= 200 && status < 300,
       status, json: async () => body });
-    if (path.includes('/space/')) return response(200, { key: 'ITS' });
+    if (path.includes('/spaces?')) return response(200, { results: [{ id: 'space-1', key: 'ITS' }] });
     if (options?.method === 'POST') {
       state.confluenceWrites++;
-      const input = JSON.parse(options.body!) as { title: string; body: { storage: { value: string } } };
-      state.confluencePage = { id: 'page-1', title: input.title, body: input.body };
+      const input = JSON.parse(options.body!) as { title: string; body: { value: string } };
+      state.confluencePage = { id: 'page-1', title: input.title,
+        body: { storage: { value: input.body.value } } };
       return response(200, { id: 'page-1' });
     }
     return response(200, { results: state.confluencePage ? [state.confluencePage] : [] });
-  }, requestJira: async (path: string, options?: { method?: string; body?: string }) => {
+  } }), asUser: () => ({ requestJira: async (path: string, options?: { method?: string; body?: string }) => {
     const response = (status: number, body: unknown = {}) => ({ ok: status >= 200 && status < 300,
       status, json: async () => body });
     if (path.includes('/mypermissions')) return response(200, { permissions: { ADMINISTER: { havePermission: state.isAdmin } } });
@@ -65,7 +67,8 @@ vi.mock('./storage/facilities', async () => {
   return { facilitySchema: z.any(), getFacility: async () => state.facility };
 });
 vi.mock('./storage/incidents', () => ({ getIncident: async () => state.incident,
-  getIncidentOutcome: async () => ({ resolution: 'ESCALATED', actualCost: null, actualHours: null, lessons: 'Fictional QA' }) }));
+  getIncidentOutcome: async () => ({ resolution: 'ESCALATED', actualCost: null, actualHours: null, lessons: 'Fictional QA' }),
+  auditIncidentExport: async () => { state.exportAudits++; } }));
 vi.mock('./storage/plans', () => ({
   getRecoveryPlan: async () => state.plan,
   listRecoveryPlans: async () => state.plan ? [state.plan] : [],
@@ -101,7 +104,7 @@ beforeEach(() => {
   state.propertyWrites = 0; state.labelWrites = 0; state.auditWrites = 0;
   state.leaseAcquires = 0; state.leaseReleases = 0;
   state.isAdmin = true;
-  state.confluencePage = null; state.confluenceWrites = 0;
+  state.confluencePage = null; state.confluenceWrites = 0; state.exportAudits = 0;
 });
 
 describe('Confluence export resolver', () => {
@@ -122,6 +125,7 @@ describe('Confluence export resolver', () => {
     await expect(exportReport(request)).resolves.toMatchObject({ pageId: 'page-1', existing: false });
     await expect(exportReport(request)).resolves.toMatchObject({ pageId: 'page-1', existing: true });
     expect(state.confluenceWrites).toBe(1);
+    expect(state.exportAudits).toBe(2);
   });
 });
 
