@@ -26,7 +26,7 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 - SQL plan/incident/audit paths ran with saved fictional data through APPLIED and CLOSED states. Concurrent behavior remains untested.
 - Test concurrent APPLY requests through the actual resolver. The resolver-level partial Jira failure, unauthorized account, and stale energy tests passed locally (40/40 tests total).
 - Audit accessibility and responsive layout on the live Forge page.
-- Confluence closed-incident export is verified in Forge 8.1.0: live UI created page `3375105` in `ITO`, sequential retry found it, independent REST v2 readback confirmed the fictional report body, and the live audit view showed `EXPORTED_CONFLUENCE` after a repeated export. Concurrent export deduplication and procedure references remain unimplemented. Rovo, Teamwork Graph, and MCP remain unimplemented.
+- Confluence closed-incident export is verified in Forge 8.1.0: live UI created page `3375105` in `ITO`, sequential retry found it, independent REST v2 readback confirmed the fictional report body, and the live audit view showed `EXPORTED_CONFLUENCE` after a repeated export. Forge 8.2.0 verified lookup and persistence of fictional operating procedure page `3407873`; inclusion in a newly exported incident report is unit-tested only. Concurrent export deduplication remains untested. Rovo, Teamwork Graph, and MCP remain unimplemented.
 
 ## NEEDS OWNER DECISION
 

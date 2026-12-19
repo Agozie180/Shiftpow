@@ -29,6 +29,7 @@ export function FacilityEditor() {
   const [saved, setSaved] = useState<Saved[]>([]);
   const [facility, setFacility] = useState<Facility>(emptyFacility);
   const [revision, setRevision] = useState<number | null>(null);
+  const [procedurePageId, setProcedurePageId] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -129,6 +130,18 @@ export function FacilityEditor() {
       setSaved(current); setFacility(persisted.facility); setRevision(persisted.revision);
       setNotice('Facility saved. Energy observations remain manual estimates.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save facility.'); }
+    finally { setBusy(false); }
+  }
+
+  async function addProcedure(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      const page = await invoke<{ pageId: string; title: string }>('lookupProcedure', { pageId: procedurePageId.trim() });
+      if ((facility.operatingProcedures ?? []).some((item) => item.pageId === page.pageId)) throw new Error('This procedure is already linked.');
+      setFacility({ ...facility, operatingProcedures: [...(facility.operatingProcedures ?? []), page] });
+      setProcedurePageId('');
+      setNotice('Confluence page verified. Save the facility to retain this reference.');
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not verify Confluence page.'); }
     finally { setBusy(false); }
   }
 
@@ -255,6 +268,9 @@ export function FacilityEditor() {
       <label>Name<input required maxLength={160} value={facility.name} onChange={(event) => setFacility({ ...facility, name: event.target.value })} /></label>
       <label>Currency (ISO 4217)<input required maxLength={3} value={facility.currency} onChange={(event) => setFacility({ ...facility, currency: event.target.value.toUpperCase() })} /></label>
     </div><button disabled={busy} type="submit">{busy ? 'Saving…' : 'Save facility'}</button></form>
+    <h3>Operating procedures</h3><p>Link existing Confluence pages by ID. References are frozen when a disruption is reported.</p>
+    <ul className="plain-list">{(facility.operatingProcedures ?? []).map((page) => <li key={page.pageId}>{page.title} · Confluence page {page.pageId} <button type="button" className="text-button" onClick={() => setFacility({ ...facility, operatingProcedures: facility.operatingProcedures?.filter((item) => item.pageId !== page.pageId) })}>Remove</button></li>)}</ul>
+    <form onSubmit={addProcedure} className="config-form"><label>Confluence page ID<input required pattern="[1-9][0-9]*" value={procedurePageId} onChange={(event) => setProcedurePageId(event.target.value)} /></label><button type="submit" disabled={busy}>Verify and add page</button></form>
     <h3>Equipment</h3><ul className="plain-list">{facility.equipment.map((item) => <li key={item.id}>{item.name} · {item.circuitId} · {item.runningKW} kW running · {item.startupKW} kW startup{facility.alwaysOnEquipmentIds.includes(item.id) ? ' · Mandatory continuous' : ''}
       <button type="button" className="text-button" onClick={() => setFacility({ ...facility, equipment: facility.equipment.filter((entry) => entry.id !== item.id),
         alwaysOnEquipmentIds: facility.alwaysOnEquipmentIds.filter((id) => id !== item.id) })}>Remove</button></li>)}</ul>
@@ -341,7 +357,7 @@ export function FacilityEditor() {
         <label>Actual operating duration (hours, optional)<input type="number" min="0" step="any" value={outcome.actualHours} onChange={(event) => setOutcome({ ...outcome, actualHours: event.target.value })} /></label>
         <label className="wide">Operational lessons<textarea maxLength={2000} rows={3} value={outcome.lessons} onChange={(event) => setOutcome({ ...outcome, lessons: event.target.value })} /></label>
       </div><button type="submit" disabled={busy}>Record final outcome</button></form>}
-      {selectedIncident?.status === 'CLOSED' && <form onSubmit={exportIncident} className="config-form"><h3>Confluence report</h3><p>Publish the frozen incident, mapped Jira work, recovery options, and recorded outcome to a Confluence space you can edit. The report is a historical record and contains no live energy readings.</p>
+      {selectedIncident?.status === 'CLOSED' && <form onSubmit={exportIncident} className="config-form"><h3>Confluence report</h3><p>Publish the frozen incident, mapped Jira work, recovery options, and recorded outcome to a Confluence space available to the installed app. The report is a historical record and contains no live energy readings.</p>
         <div className="field-grid"><label>Confluence space key<input required maxLength={50} pattern="[A-Za-z][A-Za-z0-9_-]*" value={confluenceSpaceKey} onChange={(event) => setConfluenceSpaceKey(event.target.value)} /></label>
         <label>Type EXPORT {selectedIncidentId}<input required value={exportConfirmation} onChange={(event) => setExportConfirmation(event.target.value)} /></label></div>
         <button type="submit" disabled={busy || exportConfirmation !== `EXPORT ${selectedIncidentId}`}>Export report</button>

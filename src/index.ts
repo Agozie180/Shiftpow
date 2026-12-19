@@ -52,7 +52,25 @@ resolver.define('saveFacility', async (request) => {
     const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary,updated`);
     if (!response.ok) throw new Error(`Cannot verify mapped Jira issue ${key} (${response.status}).`);
   }
+  for (const procedure of facility.operatingProcedures ?? []) {
+    const response = await api.asApp().requestConfluence(route`/wiki/api/v2/pages/${procedure.pageId}`);
+    if (!response.ok) throw new Error(`Cannot verify Confluence procedure page ${procedure.pageId} (${response.status}).`);
+    const page = await response.json() as { id?: string; title?: string };
+    if (page.id !== procedure.pageId || page.title !== procedure.title) {
+      throw new Error(`Confluence procedure page ${procedure.pageId} changed. Look it up again before saving.`);
+    }
+  }
   return { revision: await saveFacility(facility, expectedRevision) };
+});
+
+resolver.define('lookupProcedure', async (request) => {
+  await requireJiraAdmin();
+  const pageId = z.string().regex(/^[1-9][0-9]{0,29}$/).parse(request.payload?.pageId);
+  const response = await api.asApp().requestConfluence(route`/wiki/api/v2/pages/${pageId}`);
+  if (!response.ok) throw new Error(`Cannot find Confluence page ${pageId} (${response.status}).`);
+  const page = await response.json() as { id?: string; title?: string };
+  if (page.id !== pageId || !page.title || page.title.length > 255) throw new Error('Confluence page metadata is invalid.');
+  return { pageId, title: page.title };
 });
 
 resolver.define('lookupIssue', async (request) => {

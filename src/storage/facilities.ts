@@ -11,6 +11,10 @@ export const facilitySchema = z.object({
   equipment: z.array(equipmentSchema).max(12),
   activities: z.array(activitySchema).max(12),
   alwaysOnEquipmentIds: z.array(z.string().min(1)).max(12),
+  operatingProcedures: z.array(z.object({
+    pageId: z.string().regex(/^[1-9][0-9]{0,29}$/),
+    title: z.string().trim().min(1).max(255),
+  })).max(10).optional(),
 });
 export type Facility = z.infer<typeof facilitySchema>;
 type Row = { id: string; config_json: string; revision: number };
@@ -22,6 +26,7 @@ export function validateFacility(facility: unknown): Facility {
       new Set(validated.resources.map((resource) => resource.id)).size !== validated.resources.length ||
       new Set(validated.equipment.map((equipment) => equipment.id)).size !== validated.equipment.length ||
       new Set(validated.activities.map((activity) => activity.id)).size !== validated.activities.length ||
+      new Set((validated.operatingProcedures ?? []).map((page) => page.pageId)).size !== (validated.operatingProcedures ?? []).length ||
       new Set(validated.activities.map((activity) => activity.jiraIssueKey)).size !== validated.activities.length) {
     throw new Error('Facility has cross-facility records or duplicate IDs.');
   }
