@@ -40,11 +40,15 @@ async function requireJiraAdmin(): Promise<void> {
 
 resolver.define('listFacilities', async () => {
   await requireJiraAdmin();
+  // Scheduled migrations can lag a new installation. Provision before the
+  // first workspace read so onboarding works immediately after installation.
+  await migrateSchema();
   return listFacilities();
 });
 
 resolver.define('saveFacility', async (request) => {
   await requireJiraAdmin();
+  await migrateSchema();
   const payload = request.payload as { facility?: unknown; expectedRevision?: unknown } | undefined;
   const facility = validateFacility(payload?.facility);
   const expectedRevision = z.number().int().positive().nullable().parse(payload?.expectedRevision);

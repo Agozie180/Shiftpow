@@ -11,9 +11,9 @@
 
 **Keep your business running when the grid doesn't.** Shiftpow is a Forge Jira app for energy-aware business continuity across Nigeria and other energy-uncertain markets. It does not control electrical equipment or replace industrial safety systems.
 
-## Current development build
+## Current build
 
-The registered Forge app is installed in Jira on the development demo site `one-atlas-s9v1u.atlassian.net`. It provides:
+The registered Forge app is installed in Jira and Confluence on the owner's demo site `one-atlas-s9v1u.atlassian.net` in both development and production environments. Production version 2.1.0 was verified for facility save, reload, and one deterministic planner calculation. It provides:
 
 - A clearly fictional Nigerian food-manufacturing scenario with a 24-hour, 30-minute-slot deterministic planner and a deliberately infeasible case.
 - Administrator workspace forms for facilities, equipment, energy resources, and Jira work-energy mapping.
