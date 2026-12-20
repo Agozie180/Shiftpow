@@ -61,7 +61,7 @@ vi.mock('@forge/api', () => ({
       }
       return response(204);
     }
-    return response(200, { fields: { updated: 'baseline', labels: state.labels } });
+    return response(200, { id: 'issue-1', key: 'SPOW-1', fields: { status: { name: 'To Do' }, updated: 'baseline', labels: state.labels } });
   } }) },
 }));
 vi.mock('./storage/schema', () => ({ migrateSchema: async () => [] }));
@@ -189,5 +189,38 @@ describe('Forge APPLY resolver with a simulated partial Jira failure', () => {
     expect(state.propertyWrites).toBe(0);
     expect(state.labelWrites).toBe(0);
     expect(state.leaseReleases).toBe(1);
+  });
+});
+
+describe('demo issue preflight', () => {
+  const actions = handler as unknown as Record<string, (request: unknown) => Promise<unknown>>;
+  const check = (keys = ['SPOW-1']) => actions.checkDemoIssues({ payload: { keys } });
+  const receipt = { planId, incidentId, inputHash: 'hash', action: 'DEFERRED', startSlot: null, endSlot: null, slotHours: 0.5 };
+
+  it('accepts fresh issues and detects aliases for the same issue', async () => {
+    await expect(check()).resolves.toEqual(['SPOW-1']);
+    await expect(check(['SPOW-1', 'OLD-1'])).rejects.toThrow(/distinct/);
+  });
+  it('protects foreign receipts and unfinished work without writing to Jira', async () => {
+    state.property = receipt;
+    await expect(check()).rejects.toThrow(/not finished/);
+    state.plan = null;
+    await expect(check()).rejects.toThrow(/cannot verify/);
+    expect(state.propertyWrites + state.labelWrites).toBe(0);
+  });
+  it('allows completed local work to be reused', async () => {
+    state.property = receipt;
+    state.plan!.state = 'APPLIED';
+    state.incident!.status = 'CLOSED';
+    await expect(check()).resolves.toEqual(['SPOW-1']);
+  });
+  it('refuses non-admin checks', async () => {
+    state.isAdmin = false;
+    await expect(check()).rejects.toThrow(/administrator/);
+  });
+  it('rejects reporting against a superseded revision', async () => {
+    await expect(actions.reportDisruption({ context: { accountId: 'tester' }, payload: {
+      id: incidentId, facilityId: 'fictional-nigerian-food', revision: 2, type: 'grid_outage', description: 'Test',
+    } })).rejects.toThrow(/Facility changed/);
   });
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { invoke } from '@forge/bridge';
 import { equipmentSchema, parseSolarForecast, resourceSchema, type EnergyResource, type Equipment } from './domain/energy';
 import type { Facility } from './storage/facilities';
@@ -8,7 +8,7 @@ import type { IncidentRecord } from './storage/incidents';
 import type { z } from 'zod';
 import type { incidentTypeSchema } from './domain/incident';
 import type { RecoveryPlanRecord } from './storage/plans';
-import { fictionalFoodFacility } from './domain/demo';
+import { demoSetup } from './domain/demoSetup';
 
 type Saved = { facility: Facility; revision: number };
 type ResourceKind = EnergyResource['kind'];
@@ -54,17 +54,58 @@ export function FacilityEditor() {
   const [activityDraft, setActivityDraft] = useState({ jiraIssueKey: '', equipmentId: '', durationHours: '', earliestHour: '0',
     deadlineHour: '24', impact: '', mandatory: false, dependencyId: '', customerOrder: '', responsibleTeam: '' });
 
+  const [demoKeys, setDemoKeys] = useState('');
+  const loadVersion = useRef(0);
+
+  function clearIncident() {
+    setSelectedIncidentId(''); setRecoveryPlans([]); setAudit([]);
+    setDecisionText(''); setExportConfirmation(''); setExportedPage(null); setConfluenceSpaceKey('');
+    setOutcome({ resolution: 'RECOVERED', actualCost: '', actualHours: '', lessons: '' });
+    setIncidentPlanId(crypto.randomUUID());
+  }
+
+  function clearFacility() {
+    clearIncident();
+    setPlan(null); setIncidents([]); setIncidentDescription(''); setIncidentId(crypto.randomUUID());
+    setProcedurePageId(''); setNotice(''); setError(''); setIncidentType('grid_outage');
+    setStrategy('continuity');
+    setActivityDraft(draft => ({ ...draft, equipmentId: '', dependencyId: '', jiraIssueKey: '' }));
+  }
+
   async function refresh() {
+    const version = ++loadVersion.current;
+    setBusy(true);
     try {
-      setSaved(await invoke<Saved[]>('listFacilities'));
+      const rows = await invoke<Saved[]>('listFacilities');
+      if (version !== loadVersion.current) return;
+      setSaved(rows);
+      const current = rows.find(row => row.facility.id === facility.id);
+      if (current && revision !== null && unsaved) {
+        setNotice('Local edits retained. To discard them, select New facility and reopen the saved facility.');
+      } else if (current && revision !== null) {
+        clearFacility();
+        setFacility(current.facility); setRevision(current.revision);
+        await refreshIncidents(current.facility.id);
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not load facilities.');
-    }
+      if (version === loadVersion.current) setError(cause instanceof Error ? cause.message : 'Could not load facilities.');
+    } finally { if (version === loadVersion.current) setBusy(false); }
   }
 
   async function refreshIncidents(id: string) {
     try { setIncidents(await invoke<IncidentRecord[]>('listIncidents', { facilityId: id })); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load incidents.'); }
+  }
+
+  async function openFacility(selected: Saved | undefined) {
+    clearFacility();
+    setFacility(selected?.facility ?? emptyFacility());
+    setRevision(selected?.revision ?? null);
+    if (selected) {
+      setBusy(true);
+      try { await refreshIncidents(selected.facility.id); }
+      finally { setBusy(false); }
+    }
   }
 
   useEffect(() => { void refresh(); }, []);
@@ -127,7 +168,9 @@ export function FacilityEditor() {
       const current = await invoke<Saved[]>('listFacilities');
       const persisted = current.find((item) => item.facility.id === facility.id && item.revision === result.revision);
       if (!persisted) throw new Error('Facility was saved, but its latest revision could not be reloaded. Reload facilities.');
+      clearIncident(); setPlan(null); setIncidents([]);
       setSaved(current); setFacility(persisted.facility); setRevision(persisted.revision);
+      await refreshIncidents(facility.id);
       setNotice('Facility saved. Energy observations remain manual estimates.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save facility.'); }
     finally { setBusy(false); }
@@ -147,7 +190,7 @@ export function FacilityEditor() {
 
   async function calculatePlan() {
     if (revision === null) return;
-    setBusy(true); setError(''); setPlan(null);
+    setBusy(true); setError(''); setNotice(''); setPlan(null);
     try {
       setPlan(await invoke('planConfiguredFacility', { facilityId: facility.id, revision, strategy }));
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not calculate recovery.'); }
@@ -157,29 +200,32 @@ export function FacilityEditor() {
   async function submitIncident(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
-      await invoke('reportDisruption', { id: incidentId, facilityId: facility.id,
+      const reported = await invoke<IncidentRecord>('reportDisruption', { id: incidentId, facilityId: facility.id, revision,
         type: incidentType, description: incidentDescription });
-      setNotice('Disruption recorded with a frozen facility and Jira issue snapshot.');
+      clearIncident();
       setIncidentDescription(''); setIncidentId(crypto.randomUUID());
-      await refreshIncidents(facility.id);
+      setIncidents(previous => [reported, ...previous.filter(item => item.id !== reported.id)]);
+      await selectIncident(reported.id);
+      setNotice('Disruption recorded with a frozen facility and Jira issue snapshot.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not report disruption.'); }
     finally { setBusy(false); }
   }
 
   async function selectIncident(id: string) {
-    setSelectedIncidentId(id); setError(''); setExportedPage(null); setExportConfirmation('');
+    setBusy(true); clearIncident(); setError(''); setNotice('');
     try {
       const [plans, events] = await Promise.all([
         invoke<RecoveryPlanRecord[]>('listRecoveryPlans', { incidentId: id }),
         invoke<typeof audit>('listIncidentAudit', { id }),
       ]);
-      setRecoveryPlans(plans); setAudit(events);
+      setSelectedIncidentId(id); setRecoveryPlans(plans); setAudit(events);
     }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load recovery plans.'); }
+    finally { setBusy(false); }
   }
 
   async function calculateIncidentPlan() {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     try {
       await invoke('calculateIncidentPlan', { id: incidentPlanId, incidentId: selectedIncidentId, strategy });
       setIncidentPlanId(crypto.randomUUID());
@@ -190,10 +236,10 @@ export function FacilityEditor() {
   }
 
   async function decidePlan(item: RecoveryPlanRecord, decision: 'APPROVED' | 'REJECTED') {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     try {
       await invoke('decideRecoveryPlan', { id: item.id, decision, confirmation: decisionText });
-      setDecisionText('');
+      setDecisionText(''); setRecoveryPlans([]); setAudit([]);
       setRecoveryPlans(await invoke<RecoveryPlanRecord[]>('listRecoveryPlans', { incidentId: selectedIncidentId }));
       setAudit(await invoke<typeof audit>('listIncidentAudit', { id: selectedIncidentId }));
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not record decision.'); }
@@ -201,10 +247,10 @@ export function FacilityEditor() {
   }
 
   async function applyPlan(item: RecoveryPlanRecord) {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setNotice('');
     try {
       await invoke('applyRecoveryPlan', { id: item.id, confirmation: decisionText });
-      setDecisionText('');
+      setDecisionText(''); setRecoveryPlans([]); setAudit([]);
       setRecoveryPlans(await invoke<RecoveryPlanRecord[]>('listRecoveryPlans', { incidentId: selectedIncidentId }));
       setAudit(await invoke<typeof audit>('listIncidentAudit', { id: selectedIncidentId }));
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Jira execution stopped. Review and retry.'); }
@@ -214,10 +260,10 @@ export function FacilityEditor() {
   async function recordOutcome(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
     try {
-      await invoke('closeIncident', { id: selectedIncidentId, outcome: {
+      const closed = await invoke<IncidentRecord>('closeIncident', { id: selectedIncidentId, outcome: {
         resolution: outcome.resolution, actualCost: outcome.actualCost === '' ? null : Number(outcome.actualCost),
         actualHours: outcome.actualHours === '' ? null : Number(outcome.actualHours), lessons: outcome.lessons } });
-      await refreshIncidents(facility.id);
+      setIncidents(previous => previous.map(item => item.id === closed.id ? closed : item));
       setAudit(await invoke<typeof audit>('listIncidentAudit', { id: selectedIncidentId }));
       setNotice('Incident outcome recorded.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not record outcome.'); }
@@ -240,31 +286,37 @@ export function FacilityEditor() {
   const optimal = plan?.result.status === 'OPTIMAL' ? plan.result : null;
   const selectedIncident = incidents.find((incident) => incident.id === selectedIncidentId);
 
-  function loadFictionalDemo() {
-    const scenario = fictionalFoodFacility();
-    const existing = saved.find((item) => item.facility.id === scenario.facilityId);
-    const keys = ['SPOW-1', 'SPOW-2', 'SPOW-3'];
-    setFacility({ id: scenario.facilityId, name: 'FICTIONAL DEMO — Nigerian food facility', currency: 'NGN',
-      resources: scenario.resources.map((resource) => ({ ...resource, name: `Fictional ${resource.name}`,
-        observedAt: new Date().toISOString() })),
-      equipment: scenario.equipment,
-      activities: scenario.activities.map((activity, index) => ({ ...activity, jiraIssueKey: keys[index] })),
-      alwaysOnEquipmentIds: scenario.alwaysOnEquipmentIds,
-      operatingProcedures: existing?.facility.operatingProcedures ?? [] });
-    setRevision(existing?.revision ?? null); setPlan(null); setIncidents([]); setSelectedIncidentId(''); setRecoveryPlans([]);
-    setNotice('Fictional demo values loaded locally. Review and save to map SPOW-1 through SPOW-3. These are invented estimates, not measurements.');
+  async function loadFictionalDemo() {
+    setError(''); setNotice(''); setBusy(true);
+    const input = demoKeys.trim().toUpperCase().split(/[\s,]+/);
+    try {
+      if (input.length > 3 || input.some(key => !/^[A-Z][A-Z0-9_]*-[1-9][0-9]*$/.test(key))) {
+        throw new Error('Enter one to three test issue keys separated by commas.');
+      }
+      const keys = await invoke<string[]>('checkDemoIssues', { keys: input });
+      const setup = demoSetup(keys, saved);
+      clearFacility();
+      setFacility(setup.facility);
+      setRevision(setup.revision);
+      setNotice('Verified ' + keys.join(', ') + '. Review these fictional estimates and save to continue.');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not verify test issues.');
+    } finally { setBusy(false); }
   }
 
   return <section className="panel result" aria-labelledby="facility-title">
     <span className="eyebrow">Administrator workspace</span><h2 id="facility-title">Facilities and energy</h2>
     <p>Configure a facility and its circuits. Each source is a timestamped manual snapshot. Energy and power are entered separately.</p>
+    <fieldset className="workspace-fields" disabled={busy}>
     <button type="button" className="secondary-button" onClick={() => { setError(''); void refresh(); }}>Reload facilities</button>{' '}
-    <button type="button" className="secondary-button" onClick={loadFictionalDemo}>Load fictional SPOW demo setup</button>
+    <div className="config-form">
+      <label>Demo Jira keys<input placeholder="TEST-1, TEST-2, TEST-3" value={demoKeys} onChange={event => setDemoKeys(event.target.value)} /></label>
+      <p>Use one to three dedicated test tasks in order (batch A, batch B, packing). If another deployment owns a receipt, enter fresh keys here. Checking does not change Jira.</p>
+      <button type="button" className="secondary-button" disabled={!demoKeys.trim()} onClick={loadFictionalDemo}>Check issues and load fictional setup</button>
+      {error && <div role="alert" className="status error">{error}</div>}
+    </div>
     <div className="actions"><label htmlFor="facility-select">Facility</label><select id="facility-select" value={revision === null ? '' : facility.id}
-      onChange={(event) => { const selected = saved.find((item) => item.facility.id === event.target.value);
-        if (selected) { setFacility(selected.facility); setRevision(selected.revision); void refreshIncidents(selected.facility.id); }
-        else { setFacility(emptyFacility()); setRevision(null); setIncidents([]); }
-        setError(''); setNotice(''); }}><option value="">New facility</option>{saved.map((item) => <option key={item.facility.id} value={item.facility.id}>{item.facility.name}</option>)}</select></div>
+      onChange={event => void openFacility(saved.find(item => item.facility.id === event.target.value))}><option value="">New facility</option>{saved.map((item) => <option key={item.facility.id} value={item.facility.id}>{item.facility.name}</option>)}</select></div>
     <form onSubmit={save} className="config-form"><h3>Facility</h3><div className="field-grid">
       <label>Name<input required maxLength={160} value={facility.name} onChange={(event) => setFacility({ ...facility, name: event.target.value })} /></label>
       <label>Currency (ISO 4217)<input required maxLength={3} value={facility.currency} onChange={(event) => setFacility({ ...facility, currency: event.target.value.toUpperCase() })} /></label>
@@ -317,11 +369,11 @@ export function FacilityEditor() {
       <label className="check"><input type="checkbox" checked={activityDraft.mandatory} onChange={(event) => setActivityDraft({ ...activityDraft, mandatory: event.target.checked })} /> Mandatory operation</label>
     </div><button type="submit">Map Jira work</button></form>
     <h3>Recovery calculation</h3><p>The planner uses the saved facility revision and rejects energy snapshots older than four hours. It does not change Jira.</p>
-    <div className="actions"><label htmlFor="facility-strategy">Objective</label><select id="facility-strategy" value={strategy} onChange={(event) => setStrategy(event.target.value as Strategy)}>
+    <div className="actions"><label htmlFor="facility-strategy">Objective</label><select id="facility-strategy" value={strategy} onChange={(event) => { setPlan(null); setStrategy(event.target.value as Strategy); }}>
       <option value="continuity">Production continuity</option><option value="deadline">Deadline protection</option><option value="cost">Minimum mandatory operating cost</option>
     </select><button type="button" disabled={busy || unsaved} onClick={calculatePlan}>Calculate saved facility</button></div>
     {unsaved && <p>Save your configuration before calculating.</p>}
-    {plan && !unsaved && plan.facilityRevision === revision && <div className="status" role="status"><strong>{plan.result.status}</strong> · calculated {new Date(plan.calculatedAt).toLocaleString()}
+    {plan && !unsaved && plan.facilityRevision === revision && <div className="status" role="status"><strong>{strategy} · {plan.result.status}</strong> · calculated {new Date(plan.calculatedAt).toLocaleString()}
       {optimal ? <><p>Estimated energy cost: {optimal.cost.toLocaleString('en-NG', { style: 'currency', currency: facility.currency })}. Scheduled {optimal.activities.length} of {facility.activities.length} mapped activities.</p>
         <ul>{optimal.activities.map((item) => <li key={item.activityId}>{facility.activities.find((activity) => activity.id === item.activityId)?.jiraIssueKey} · start hour {item.startSlot / 2}, finish hour {item.endSlot / 2}</li>)}</ul>
         <p>Deferred: {facility.activities.filter((item) => !optimal.activities.some((planned) => planned.activityId === item.id)).map((item) => item.jiraIssueKey).join(', ') || 'None'}.</p></>
@@ -336,25 +388,26 @@ export function FacilityEditor() {
       <label className="wide">What changed?<textarea required maxLength={1000} rows={3} value={incidentDescription} onChange={(event) => setIncidentDescription(event.target.value)} /></label>
     </div><button type="submit" disabled={busy || unsaved}>Report disruption</button></form>
     <ul className="plain-list">{incidents.map((incident) => <li key={incident.id}>{incident.snapshot.type.replaceAll('_', ' ')} · {new Date(incident.reportedAt).toLocaleString()} · {incident.status} · {incident.snapshot.issues.length} mapped Jira issues
-      <button type="button" className="text-button" onClick={() => void selectIncident(incident.id)}>View plans</button></li>)}</ul>
-    {selectedIncidentId && <div className="config-form"><h3>Recovery options for selected incident</h3>
-      <div className="actions"><button type="button" disabled={busy} onClick={calculateIncidentPlan}>Calculate and save {strategy} option</button></div>
+      <button type="button" aria-pressed={selectedIncidentId === incident.id} className="text-button" onClick={() => void selectIncident(incident.id)}>View plans</button></li>)}</ul>
+    {selectedIncident && <div key={selectedIncidentId} className="config-form"><h3>Recovery options · {selectedIncident.status}</h3>
+      <p><strong>{selectedIncident.snapshot.description}</strong><br />{selectedIncidentId} · Revision {selectedIncident.snapshot.facilityRevision} · {selectedIncident.snapshot.issues.map(issue => issue.key).join(', ')}</p>
+      {selectedIncident.status === 'OPEN' && <div className="actions"><button type="button" disabled={busy} onClick={calculateIncidentPlan}>Calculate and save {strategy} option</button></div>}
       <ul className="plain-list">{recoveryPlans.map((item) => <li key={item.id}><details><summary>{item.strategy} · {item.result.status} · {item.state}
-        {item.result.status === 'OPTIMAL' ? ` · ${item.result.activities.length} activities · ${item.result.cost.toLocaleString('en-NG', { style: 'currency', currency: facility.currency })}` : ` · ${item.result.reason}`}</summary>
+        {item.result.status === 'OPTIMAL' ? ` · ${item.result.activities.length} activities · ${item.result.cost.toLocaleString('en-NG', { style: 'currency', currency: selectedIncident.snapshot.facility.currency })}` : ` · ${item.result.reason}`}</summary>
         {item.result.status === 'OPTIMAL' && <><p>Scheduled work:</p><ul>{item.result.activities.map((activity) => <li key={activity.activityId}>{selectedIncident?.snapshot.facility.activities.find((mapped) => mapped.id === activity.activityId)?.jiraIssueKey} · hour {activity.startSlot / 2}–{activity.endSlot / 2}</li>)}</ul>
           <p>Deferred: {deferredIssues(selectedIncident, item.result) || 'None'}.</p></>}
-        {item.state === 'DRAFT' && <div className="actions"><label htmlFor={`decision-${item.id}`}>Type APPROVED or REJECTED followed by this plan ID: {item.id}</label>
+        {selectedIncident.status === 'OPEN' && item.state === 'DRAFT' && <div className="actions"><label htmlFor={`decision-${item.id}`}>Type APPROVED or REJECTED followed by this plan ID: {item.id}</label>
           <input id={`decision-${item.id}`} value={decisionText} onChange={(event) => setDecisionText(event.target.value)} />
           {item.result.status === 'OPTIMAL' && <button type="button" disabled={busy || decisionText !== `APPROVED ${item.id}`} onClick={() => void decidePlan(item, 'APPROVED')}>Approve plan</button>}
           <button type="button" disabled={busy || decisionText !== `REJECTED ${item.id}`} onClick={() => void decidePlan(item, 'REJECTED')}>Reject plan</button></div>}
-        {['APPROVED', 'APPLYING'].includes(item.state) && <div><p>Applying writes a Shiftpow recovery property and adds a <strong>shiftpow-planned</strong> or <strong>shiftpow-deferred</strong> label to each mapped Jira issue. It preserves issue due dates and status. Up to three changed issues are processed per action; repeat the confirmed action while the plan is APPLYING. A partial failure can be retried.</p>
+        {selectedIncident.status === 'OPEN' && ['APPROVED', 'APPLYING'].includes(item.state) && <div><p>Applying writes a Shiftpow recovery property and adds a <strong>shiftpow-planned</strong> or <strong>shiftpow-deferred</strong> label to each mapped Jira issue. It preserves issue due dates and status. Up to three changed issues are processed per action; repeat the confirmed action while the plan is APPLYING. A partial failure can be retried.</p>
           <div className="actions"><label htmlFor={`apply-${item.id}`}>Type APPLY followed by this plan ID to update the mapped Jira issues: {item.id}</label>
           <input id={`apply-${item.id}`} value={decisionText} onChange={(event) => setDecisionText(event.target.value)} />
           <button type="button" disabled={busy || decisionText !== `APPLY ${item.id}`} onClick={() => void applyPlan(item)}>{item.state === 'APPLYING' ? 'Retry Jira updates' : 'Apply to Jira'}</button></div></div>}
       </details></li>)}</ul>
       {selectedIncident?.status === 'OPEN' && <form onSubmit={recordOutcome} className="config-form"><h3>Final outcome</h3><div className="field-grid">
         <label>Resolution<select value={outcome.resolution} onChange={(event) => setOutcome({ ...outcome, resolution: event.target.value as 'RECOVERED' | 'ESCALATED' })}><option value="RECOVERED">Recovered after an applied plan</option><option value="ESCALATED">Escalated or unresolved by Shiftpow</option></select></label>
-        <label>Actual energy cost ({facility.currency}, optional)<input type="number" min="0" step="any" value={outcome.actualCost} onChange={(event) => setOutcome({ ...outcome, actualCost: event.target.value })} /></label>
+        <label>Actual energy cost ({selectedIncident.snapshot.facility.currency}, optional)<input type="number" min="0" step="any" value={outcome.actualCost} onChange={(event) => setOutcome({ ...outcome, actualCost: event.target.value })} /></label>
         <label>Actual operating duration (hours, optional)<input type="number" min="0" step="any" value={outcome.actualHours} onChange={(event) => setOutcome({ ...outcome, actualHours: event.target.value })} /></label>
         <label className="wide">Operational lessons<textarea maxLength={2000} rows={3} value={outcome.lessons} onChange={(event) => setOutcome({ ...outcome, lessons: event.target.value })} /></label>
       </div><button type="submit" disabled={busy}>Record final outcome</button></form>}
@@ -366,6 +419,8 @@ export function FacilityEditor() {
       </form>}
       <h3>Audit trail</h3><ul className="plain-list">{audit.map((event, index) => <li key={`${event.at}-${index}`}><details><summary>{new Date(event.at).toLocaleString()} · {event.action} · actor {event.actorId}</summary><pre>{JSON.stringify(event.detail, null, 2)}</pre></details></li>)}</ul>
     </div>}
-    {error && <div role="alert" className="status error">{error}</div>}{notice && <div role="status" className="status">{notice}</div>}
+    </fieldset>
+    {busy && <div role="status">Working…</div>}
+    {error && <div className="status error">{error}</div>}{notice && <div role="status" className="status">{notice}</div>}
   </section>;
 }

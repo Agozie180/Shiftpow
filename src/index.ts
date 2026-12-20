@@ -110,6 +110,37 @@ resolver.define('planConfiguredFacility', async (request) => {
   return { result, facilityRevision: stored.revision, calculatedAt: new Date().toISOString() };
 });
 
+async function snapshotIssue(key: string) {
+  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=status,duedate,updated`);
+  if (!response.ok) throw new Error(`Cannot retrieve mapped Jira issue ${key} (${response.status}).`);
+  const body = await response.json() as { id: string; key: string; fields: { updated: string; duedate?: string | null; status: { name: string } } };
+  const propertyResponse = await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/shiftpow-recovery`);
+  if (propertyResponse.status !== 404 && !propertyResponse.ok) throw new Error(`Cannot inspect prior recovery on ${key} (${propertyResponse.status}).`);
+  const priorRecoveryReceipt = propertyResponse.ok
+    ? recoveryReceiptSchema.parse((await propertyResponse.json() as { value?: unknown }).value) : null;
+  if (priorRecoveryReceipt) {
+    const priorPlan = await getRecoveryPlan(priorRecoveryReceipt.planId);
+    const priorIncident = await getIncident(priorRecoveryReceipt.incidentId);
+    if (!priorPlan || !priorIncident) {
+      throw new Error(`${key} has a recovery receipt that this deployment cannot verify. Check the original Shiftpow deployment or use a different test issue. No receipt was overwritten.`);
+    }
+    if (priorPlan.state !== 'APPLIED' || priorIncident?.status !== 'CLOSED' ||
+        priorPlan.incidentId !== priorRecoveryReceipt.incidentId) {
+      throw new Error(`Prior Shiftpow recovery on ${key} is not finished. Close it before reporting new work.`);
+    }
+  }
+  return issueSnapshotSchema.parse({ id: body.id, key: body.key, updatedAt: body.fields.updated,
+    dueDate: body.fields.duedate ?? null, status: body.fields.status.name, priorRecoveryReceipt });
+}
+
+resolver.define('checkDemoIssues', async (request) => {
+  await requireJiraAdmin();
+  const keys = z.array(z.string().regex(/^[A-Z][A-Z0-9_]*-[1-9][0-9]*$/)).min(1).max(3).parse(request.payload?.keys);
+  const checked = await Promise.all(keys.map(snapshotIssue));
+  if (new Set(checked.map(issue => issue.id)).size !== keys.length) throw new Error('Use distinct Jira issues.');
+  return checked.map(issue => issue.key);
+});
+
 resolver.define('reportDisruption', async (request) => {
   await requireJiraAdmin();
   const id = z.uuid().parse(request.payload?.id);
@@ -119,6 +150,7 @@ resolver.define('reportDisruption', async (request) => {
   const actor = z.string().min(1).parse(request.context.accountId);
   const stored = await getFacility(facilityId);
   if (!stored) throw new Error('Facility was not found.');
+  if (request.payload?.revision !== stored.revision) throw new Error('Facility changed. Reload the saved revision before reporting.');
   const now = Date.now();
   if (stored.facility.resources.some((resource) => Date.parse(resource.observedAt) > now ||
       now - Date.parse(resource.observedAt) > 4 * 60 * 60 * 1000)) {
@@ -126,23 +158,7 @@ resolver.define('reportDisruption', async (request) => {
   }
   const issues = [];
   for (const key of new Set(stored.facility.activities.map((activity) => activity.jiraIssueKey!))) {
-    const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=status,duedate,updated`);
-    if (!response.ok) throw new Error(`Cannot retrieve mapped Jira issue ${key} (${response.status}).`);
-    const body = await response.json() as { id: string; key: string; fields: { updated: string; duedate?: string | null; status: { name: string } } };
-    const propertyResponse = await api.asUser().requestJira(route`/rest/api/3/issue/${key}/properties/shiftpow-recovery`);
-    if (propertyResponse.status !== 404 && !propertyResponse.ok) throw new Error(`Cannot inspect prior recovery on ${key} (${propertyResponse.status}).`);
-    const priorRecoveryReceipt = propertyResponse.ok
-      ? recoveryReceiptSchema.parse((await propertyResponse.json() as { value?: unknown }).value) : null;
-    if (priorRecoveryReceipt) {
-      const priorPlan = await getRecoveryPlan(priorRecoveryReceipt.planId);
-      const priorIncident = await getIncident(priorRecoveryReceipt.incidentId);
-      if (priorPlan?.state !== 'APPLIED' || priorIncident?.status !== 'CLOSED' ||
-          priorPlan.incidentId !== priorRecoveryReceipt.incidentId) {
-        throw new Error(`Prior Shiftpow recovery on ${key} is not finished. Close it before reporting new work.`);
-      }
-    }
-    issues.push(issueSnapshotSchema.parse({ id: body.id, key: body.key, updatedAt: body.fields.updated,
-      dueDate: body.fields.duedate ?? null, status: body.fields.status.name, priorRecoveryReceipt }));
+    issues.push(await snapshotIssue(key));
   }
   return reportIncident({ id, facilityId, reportedBy: actor, reportedAt: new Date().toISOString(),
     snapshot: { facility: stored.facility, facilityRevision: stored.revision, type, description, issues }, status: 'OPEN' });

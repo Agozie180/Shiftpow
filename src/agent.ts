@@ -70,7 +70,11 @@ export async function readRecoveryOptions(payload: unknown): Promise<unknown> {
       solverStatus: result.status,
       ...(result.status === 'OPTIMAL'
         ? { estimatedEnergyCost: result.cost, currency: incident.snapshot.facility.currency,
-          scheduledActivityIds: result.activities.map((activity) => activity.activityId),
+          scheduledWork: result.activities.map(planned => {
+              const item = incident.snapshot.facility.activities.find(entry => entry.id === planned.activityId);
+              return { jiraIssueKey: item?.jiraIssueKey, order: item?.customerOrder,
+                startHour: planned.startSlot / 2, finishHour: planned.endSlot / 2 };
+            }),
           deferredJiraIssueKeys: incident.snapshot.facility.activities
             .filter((activity) => !result.activities.some((planned) => planned.activityId === activity.id))
             .map((activity) => activity.jiraIssueKey) }
@@ -108,7 +112,11 @@ export async function simulateSolarReduction(payload: unknown): Promise<unknown>
     calculatedAt: new Date().toISOString(), solverStatus: result.status,
     ...(result.status === 'OPTIMAL'
       ? { estimatedEnergyCost: result.cost, currency: stored.facility.currency,
-        scheduledActivityIds: result.activities.map((activity) => activity.activityId),
+        scheduledWork: result.activities.map(planned => {
+          const item = stored.facility.activities.find(entry => entry.id === planned.activityId);
+          return { jiraIssueKey: item?.jiraIssueKey, order: item?.customerOrder,
+            startHour: planned.startSlot / 2, finishHour: planned.endSlot / 2 };
+        }),
         deferredJiraIssueKeys: stored.facility.activities
           .filter((activity) => !result.activities.some((planned) => planned.activityId === activity.id))
           .map((activity) => activity.jiraIssueKey),

@@ -44,6 +44,8 @@ The scenario is a **fictional Nigerian food manufacturer** with cold storage, tw
 
 *This GIF alternates between two real production-app screenshots. It is a visual summary, not a recording of the full approval workflow.*
 
+For live testing, use **Workspace → Demo Jira keys**. Enter one to three dedicated test keys and choose **Check issues and load fictional setup**. The app checks existing recovery receipts first. Use separate test issues per deployment. Reuse an issue only after its original deployment has applied the plan and closed the incident.
+
 For a guided Jira and Confluence exercise, see [DEMO.md](DEMO.md). The `SPOW` Jira issues mentioned there exist on the owner's demonstration site; create your own clearly marked test issues on another site.
 
 ## What the app does
@@ -110,12 +112,12 @@ npm run build
 forge login
 forge register
 forge lint
-forge deploy --environment development
+npm run deploy:development
 forge install --environment development --site your-site.atlassian.net --product Jira
 forge install --environment development --site your-site.atlassian.net --product Confluence
 ```
 
-`forge register` is for a developer making their **own** copy. Check that it replaces the repository's existing `app.id` in `manifest.yml` with your new app ID before deploying. If you are a collaborator on the existing registered app, use the authorized app ID and skip registration. The source is a Forge Custom UI: `npm run build` produces the `dist/` resource consumed by Forge, but opening a Vite page alone cannot exercise Forge SQL, Jira, Confluence, or Rovo.
+`forge register` is for a developer making their **own** copy. Check that it replaces the repository's existing `app.id` in `manifest.yml` with your new app ID before deploying. If you are a collaborator on the existing registered app, use the authorized app ID and skip registration. The deployment scripts label the Jira page, analyst and MCP tools for development, staging or production. Run `npm run deploy:staging` or `npm run deploy:production` only for the corresponding release. Redeploy each existing environment to replace its old labels. A direct Forge deployment without SHIFTPOW_STAGE shows Unlabelled. Check the runtime environment and short ID in the app header before applying a plan. The source is a Forge Custom UI: `npm run build` produces the `dist/` resource consumed by Forge, but opening a Vite page alone cannot exercise Forge SQL, Jira, Confluence, or Rovo.
 
 After deployment, choose Shiftpow under Jira Apps. Use the Demonstration tab for a read-only smoke test, then use Workspace with your own test Jira project. If Forge reports changed scopes after a deployment, upgrade the Jira and Confluence installations through the CLI before retesting.
 
@@ -140,7 +142,7 @@ The solver uses 48 half-hour slots and a bounded mixed-integer formulation. `OPT
 
 ## Testing and current status
 
-The repository CI runs `npm ci`, 49 automated tests, TypeScript typecheck, ESLint, and a Vite production build. Forge lint also reported no issues in the latest local verification. To repeat the code checks:
+The repository CI runs `npm ci`, the automated tests, TypeScript typecheck, ESLint, and a Vite production build. Run `forge lint` with a signed-in Forge CLI before deploying. To repeat the code checks:
 
 ```sh
 npm ci
