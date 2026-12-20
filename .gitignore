@@ -11,3 +11,4 @@ coverage/
 *.log
 shared/
 sites/
+AGENTS.md
