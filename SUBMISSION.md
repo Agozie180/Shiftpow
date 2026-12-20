@@ -15,7 +15,7 @@ The demonstration uses a **fictional Nigerian food facility** with cold storage,
 - The deterministic planner returned a feasible 24-hour result for the fictional outage and refused the deliberately infeasible mandatory cold-storage scenario in local tests.
 - The development Confluence installation created fictional incident reports, including a frozen operating-procedure reference. Independent REST v2 readback confirmed the stored report content.
 - The read-only Rovo agent invoked live energy, incident-history, stored-plan, and solar-reduction actions. One direct instruction to approve and apply Jira work was refused.
-- Production Forge version 2.1.0 was installed on the owner's Jira and Confluence demo site. The production UI saved the fictional facility, retained it after reload, and calculated an `OPTIMAL` continuity result scheduling three activities at an estimated **₦18,830**. No production Jira execution was tested.
+- Production Forge version 2.1.0 was installed on the owner's Jira and Confluence demo site. The production UI saved the fictional facility, retained it after reload, and calculated an `OPTIMAL` continuity result scheduling three activities at an estimated **₦18,830**. Its separate all-sources-unavailable demonstration returned **No feasible plan** without an allocation. No production Jira execution was tested.
 
 ## What is not verified
 
