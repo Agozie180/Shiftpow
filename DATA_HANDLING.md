@@ -1,21 +1,25 @@
-# Shiftpow data handling inventory
+# Shiftpow data inventory
 
-This inventory describes the current Forge implementation. It is evidence for the developer-console personal-data declaration, not a published privacy policy.
+Production 2.2.0 · Development 8.10.0 · [Privacy notice](PRIVACY.md)
 
-## Stored per app installation
+## Where data goes
 
-- Facility configuration: facility name, equipment, circuit compatibility, energy estimates in kW and kWh, fuel quantities and units, costs in the configured currency, Jira issue keys, customer-order text, responsible-team text, and Confluence procedure page IDs and titles.
-- Incident snapshots: the facility configuration, disruption description, Jira issue IDs and keys, status, due date and update timestamp, prior Shiftpow receipt, reporting timestamp, and the reporting user's Atlassian account ID.
-- Recovery plans: deterministic solver input hash, option, result, allocations, approval state, approving user's Atlassian account ID, and approval timestamp.
-- Outcomes and audit events: actual cost and hours when entered, lessons, event details and timestamps, and acting users' Atlassian account IDs.
-- Short-lived execution leases for duplicate Jira application and Confluence export prevention.
+| Operation | Data handled | Destination and access |
+| --- | --- | --- |
+| Demonstration | Fictional resources, tasks, objective and scenario | The planner returns a result to the page without saving a facility or changing Jira. |
+| Jira lookup and demo checks | Issue key, summary, status, due date, update time and prior receipt as needed | Jira REST runs as the caller. The administrator-only demo check returns validated keys before saving. |
+| Save facility | Name, currency, equipment, circuits, resource observations, costs, fuel, reserves, forecasts, Jira mappings, order and team text, procedure IDs and titles | Forge SQL keeps the saved configuration and revision per installation. |
+| Report disruption | Facility snapshot, disruption type and description, issue IDs, keys, status, due dates, timestamps and previous receipts | Forge SQL retains the frozen inputs and reporter's Atlassian account ID. |
+| Plan and decide | Input hash, solver status, allocations, schedule, estimate, decision, actor and times | Forge SQL stores plans, approval reservations and audit events. |
+| Apply | Plan and incident IDs, input hash, action, slot boundaries and slot duration | Jira stores the `shiftpow-recovery` property and planned or deferred label. Forge SQL records execution events. |
+| Close and export | Resolution, optional actual cost and hours, lessons, plan summaries, procedure references, mapped work and observations | Forge SQL stores the outcome. A confirmed export publishes a page under the app identity. The export audit records the page, space and actor. |
+| Rovo | Selected facility details, observations, incident history, mapped keys, scheduled orders and simulation results | Administrator-gated actions return read-only results. The same actions appear in the MCP declaration. External client use remains unverified. |
 
-Forge SQL isolates installations. Administrator-only resolvers and read-only Rovo actions require the calling user's Jira `ADMINISTER` permission. The Jira issue lookup uses the calling user's Jira permissions. The Confluence export uses the installed app identity after an administrator's explicit typed confirmation.
+## Access and lifecycle
 
-## External writes
+- Workspace and Rovo actions check the calling user's Jira `ADMINISTER` permission. Jira operations use the caller's access. Confluence lookup and export use the app's access. Review the destination space audience before publishing.
+- Forge SQL separates installations. Jira properties and Confluence pages are separate product records. A receipt from another environment may be visible to Jira even when its backing plan is unavailable locally.
+- Short-lived execution leases coordinate application and export. Lease expiry does not delete the associated incident, plan or product records.
+- The developer console declaration was updated to **Stores personal data — Yes** because Atlassian account IDs persist. The app has no automatic record expiry or self-service deletion control. Contact the operator through the [privacy notice](PRIVACY.md) for a data request.
 
-After separate typed human approval and application confirmation, Shiftpow writes a `shiftpow-recovery` property and a planned or deferred label to mapped Jira issues. After an explicit export confirmation, it creates or finds a closed-incident report in the selected Confluence space. The report can include incident descriptions, mapped issue keys, operating procedure references, estimates, and recorded outcomes.
-
-## Disclosure and retention limits
-
-The developer-console declaration must say **Yes** to storing personal data because account IDs persist in Forge SQL. The current app has no self-service deletion or retention schedule. Do not publish a privacy policy promising a deletion interval or user controls that are not implemented. Do not enable external installation sharing until the declaration and accurate contact and policy details are supplied.
+[Storage schema](src/storage/schema.ts) · [Resolvers](src/index.ts) · [Rovo actions](src/agent.ts) · [Report fields](src/domain/report.ts)

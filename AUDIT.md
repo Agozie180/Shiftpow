@@ -1,8 +1,35 @@
-# Shiftpow interim engineering audit
+# Shiftpow release verification
 
-Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completion gate. Findings below are based on code inspection, named tests, and Forge logs; untested paths are not called defects or successes.
+20 December 2026 · [Source revision 92b1c14](https://github.com/Agozie180/Shiftpow/commit/92b1c1468cce79d4a938f9b0e2438d1a7e8bdf0f) · [GitHub CI](https://github.com/Agozie180/Shiftpow/actions/runs/50651742916)
 
-## CONFIRMED and addressed
+The local suite passed 62 tests in 12 files. TypeScript, ESLint, the Vite build and authenticated Forge lint passed. The development and production releases ran on the owner's Jira and Confluence site with fictional work. These results cover software behavior and estimated costs only.
+
+## Production record
+
+| Check | Observed in production 2.2.0 |
+| --- | --- |
+| Installation | Jira and Confluence reported up to date. Jira displayed separate development and production labels. |
+| Demo | Grid outage returned ₦18,830. Zero sources returned no feasible plan. Objective and scenario changes cleared stale results. |
+| Receipt protection | The development issue set failed preflight in production. Three dedicated production tasks passed. |
+| Persistence | The test facility retained its three Jira mappings and Confluence procedure 3407873 after reload. |
+| Incident | `39ca60ea-9c7b-46e6-8be0-8b4213d20492` opened automatically with revision 1 and the correct task list. |
+| Plan | `6e0cbd34-2876-432f-b075-d03cb7f929fa` was optimal, approved, then applied after a separate confirmation. |
+| Jira | Three issue audit events. REST returned `PLANNED` receipts and `shiftpow-planned` on SPOW-6, SPOW-7 and SPOW-8. All remained To Do without due dates. |
+| Confluence | After closure, two exports to ITO returned page 3997697 and one export event. REST confirmed the three keys, procedure, APPLIED state and 18,830 estimate in the page body. |
+| Rovo | The production analyst returned Order A at hours 1–2, Order B at 7–8 and packing at 13–14 with the correct issue keys and cost. |
+
+## Other evidence
+
+- Development 8.10.0 accepted its own completed receipts and protected the production receipt on SPOW-4. An isolated run on SPOW-5 scheduled one batch for ₦17,780. Jira REST verified the receipt and label. Export retry reused ITO page 3375152. Rovo returned the task key and hours 0–1.
+- In an earlier two-incident exercise, SPOW-4 changed from planned to deferred after closure and reuse. A 50% solar reduction on the three-activity food fixture produced ₦20,510, matching a separate local calculation.
+- [UI regressions](src/main.test.tsx) exercise late responses, selection, historical currency and closed-incident controls. [Resolver tests](src/apply-resolver.test.ts) simulate partial label failure, retry, permissions, receipt conflicts and concurrent export. [Demo tests](src/domain/demoSetup.test.ts) cover copies with one, two and three tasks.
+
+## Remaining checks
+
+Rovo search displayed duplicate entries within each environment. The environment suffix distinguishes releases. Independent installation, live lower-privilege access, simultaneous live writes, forced transport failures, external MCP access, full accessibility review and customer outcomes remain unverified. The [data inventory](DATA_HANDLING.md) covers retained account IDs and the disclosure correction.
+
+<details>
+<summary>Earlier engineering findings and evidence at the time of each fix</summary>
 
 | Finding | Fix | Evidence |
 | --- | --- | --- |
@@ -22,16 +49,4 @@ Updated 2026-12-18 UTC. This is an interim review, **not** the Phase 10 completi
 | The Rovo energy action parsed a nested resolver-style `payload`, but Rovo supplied the input object directly, causing HTTP 500. | Parse the action's first argument directly in all four typed-input handlers. | Live Rovo invocation and Forge logs at 2026-12-19 09:49 UTC reproduced the Zod error; Forge 8.8.0 then returned the expected fictional diesel values and stored recovery option through live Rovo actions. |
 | A fresh production install opened Workspace before its hourly SQL migration had run, producing `Unknown SQL execution error`. | Run the idempotent migration before the first administrator facility list or save. | Reproduced in signed-in production 2.0.0; local checks passed and production 2.1.0 loaded Workspace, saved the fictional facility, calculated `OPTIMAL` at ₦18,830, and listed the facility after reload. |
 
-## Verification still required
-
-- Signed-in Jira UI on 5.16.0 and 5.17.0 completed fictional flows through approval, APPLY, Jira readback, and closed outcome. A resolver-level simulated label HTTP 500 and confirmed retry passed; a live transport failure remains untested.
-- Forge `asUser()` issue property and label writes succeeded on three fictional SPOW issues. Direct Jira REST readback confirmed matching receipts, labels, status, and due dates. Per-issue authorization under a lower-privilege user remains untested.
-- SQL plan/incident/audit paths ran with saved fictional data through APPLIED and CLOSED states. Concurrent behavior remains untested.
-- Test concurrent APPLY requests through the actual resolver. The resolver-level partial Jira failure, unauthorized account, and stale energy tests passed locally (40/40 tests total).
-- Audit accessibility and responsive layout on the live Forge page.
-- Confluence closed-incident export is verified in Forge 8.1.0: live UI created page `3375105` in `ITO`, sequential retry found it, independent REST v2 readback confirmed the fictional report body, and the live audit view showed `EXPORTED_CONFLUENCE` after a repeated export. Forge 8.2.0 verified lookup and persistence of fictional operating procedure page `3407873`. Forge 8.3.0 exported a newly reported incident with that frozen reference to page `3473409`; independent REST v2 readback confirmed it. Forge 8.4.0 uses a SQL lease during export; a concurrent resolver test and a live sequential retry passed, but simultaneous live invocations remain untested. Rovo energy, stored-plan, history, and solar-simulation actions ran in Forge 8.8.0; a direct plan-approval prompt was refused. Lower-privilege live access remains unverified. Forge 8.9.0 includes read-only MCP tool definitions, but no MCP client invocation has been verified. Teamwork Graph remains unimplemented.
-- The developer console's distribution details currently show `Stores personal data? No`. This does not match the code: incident reporter, approval actor, outcome actor, and audit actor Atlassian account IDs are retained in Forge SQL. Correct the declaration before any external sharing. The console also requires vendor/security details and the distribution setting remains `Not sharing`.
-
-## NEEDS OWNER DECISION
-
-None identified at this interim stage. The user already chose the 24-hour, 30-minute planning horizon and prioritized a reliable Jira core over bonus integrations.
+</details>

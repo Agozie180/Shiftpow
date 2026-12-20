@@ -1,6 +1,16 @@
-# Shiftpow progress
+# Shiftpow release history
 
-Updated 2026-12-17 UTC.
+## 20 December 2026 · Production 2.2.0 and development 8.10.0
+
+[Release source](https://github.com/Agozie180/Shiftpow/commit/92b1c1468cce79d4a938f9b0e2438d1a7e8bdf0f) · [CI run 27](https://github.com/Agozie180/Shiftpow/actions/runs/50651742916) · [Live verification](AUDIT.md)
+
+- Increased automated coverage from 49 to 62 tests. Added regression checks for delayed responses, active incident state, frozen currency, receipt ownership and flexible demo mappings.
+- Shipped environment labels and preflight checks for one to three dedicated Jira tasks. The production release retains the prior receipt protection and reports when a different installation may own a receipt.
+- Verified the full recovery path in development on SPOW-5 and in production on SPOW-6 through SPOW-8. Confirmed Jira and Confluence writes independently. Rovo returned issue keys, order names and hours.
+- Both installations passed authenticated Forge lint and deployment. Remaining evidence gaps are listed in [the audit](AUDIT.md#remaining-checks).
+
+<details>
+<summary>Historical build notes through production 2.1.0 · Earlier test counts, blockers and deployment states are retained as recorded.</summary>
 
 ## Phase 0 — complete for design, with external validation carried as explicit gates
 
@@ -9,7 +19,7 @@ Updated 2026-12-17 UTC.
 - User selected a 24-hour horizon with 30-minute slots and can provide a developer site and Forge credentials later.
 - Architecture, model, threat model, journeys, and phase acceptance gates are documented in PLAN.md. Research citations and unresolved platform tests are in RESEARCH.md. No code tests apply to this documentation phase. Static review found no claim of working integration. Remaining external tests are mandatory gates in the phases that use them.
 
-## Phase 1 — in progress
+## Phase 1 and subsequent implementation entries
 
 Forge CLI 16.2.0 installed locally and `forge --version` passed. No app has been created or installed. No integration test has run. Forge credentials and a developer site are needed to complete this gate.
 
@@ -201,7 +211,7 @@ Researched the official `rovo:mcp` module and reused the same five read-only, Ji
 
 Rechecked the Phase 8 manifest change locally: Vitest 49/49 across ten files, TypeScript typecheck, ESLint, Vite production build, `git diff --check`, and authenticated Forge lint all passed on 2026-12-19. These checks do not verify MCP client invocation or external permissions. README now states that limitation and distinguishes the local partial-Jira-failure retry test from untested live transport faults. Phase 8 and the final product gates remain open.
 
-GitHub CI passed for MCP commit `2f976dd` (run `50473901713`: `npm ci`, 49 tests, typecheck, ESLint, Vite build). A fresh production dependency audit returned 0 critical, 0 high, and 8 moderate advisories, all through the `@forge/bridge` → `@forge/manifest` dependency chain (`cheerio`, selector parsers, `glob`, `minimatch`); no dependency change was made without evaluating Forge compatibility. The official Forge CLI 16.2.0 offers `forge skills install` for Forge/ADS MCP configuration, but its project-scoped, Codex-targeted dry run failed to download current skills from GitHub even with network escalation. Thus Forge development MCP configuration remains unverified. Release gates remain open.
+GitHub CI passed for MCP commit `2f976dd` (run `50473901713`: `npm ci`, 49 tests, typecheck, ESLint, Vite build). A fresh production dependency audit returned 0 critical, 0 high, and 8 moderate advisories, all through the `@forge/bridge` → `@forge/manifest` dependency chain (`cheerio`, selector parsers, `glob`, `minimatch`); no dependency change was made without evaluating Forge compatibility.
 
 The signed-in Forge developer console Distribution page for Shiftpow showed **Not sharing**, **No link available**, and **App not yet deployed** to production. It explicitly requires a production deployment and then changing distribution to Sharing before a judge installation link exists. No sharing control was changed and no production deployment or judge installation was claimed. Marketplace listing is also absent. This keeps the Phase 11 judge path open.
 
@@ -224,3 +234,5 @@ Release documentation and privacy notice commit `603629c` was pushed to the priv
 On 2026-12-20, reopened the installed production Jira app in the signed-in browser and tested both read-only demonstration cases. The backup scenario returned a feasible three-activity plan with estimated energy operating cost **₦18,830.00** and **56 half-hour allocations**; the all-sources-unavailable scenario showed each source at **0 kW** and **0 kWh**, then returned **No feasible plan** with no allocation. The production Workspace showed the persisted fictional facility, three equipment items, four timestamped resources, and mapped `SPOW-1/2/3`. No Jira work was changed. Browser screenshots were saved as `assets/screenshots/recovery.jpg`, `infeasible.jpg`, and `workspace.jpg`; `recovery-flow.gif` uses the two real result captures. Local checks passed: Vitest **49/49** across ten files, TypeScript typecheck, ESLint, Vite build, Forge lint **No issues found**, and `git diff --check`. README now explains the ten-second demonstration, actual features, setup, and verification limits. `AGENTS.md` was removed from Git tracking and added to `.gitignore`; it remains only as a local work instruction. Independent judge installation, public YouTube video, and Devpost submission remain open.
 
 On 2026-12-20, the README was rewritten as a complete project guide after review found the previous version too brief and the screenshots misplaced. It now covers the problem, nationwide Nigerian context, demonstrated behavior, full recovery workflow, resource units and constraints, deployed-app installation, developer registration and Forge deployment, architecture, test evidence, open gates, troubleshooting, and support. The production screenshot is near the introduction; the two-result GIF is in the demo section; supporting screenshots sit beside their explanations. This was a documentation change only. Verification passed: Vitest **49/49** across ten files, TypeScript typecheck, ESLint, Vite build, Forge lint **No issues found**, and a local check of all **18** README file links with **zero** missing targets. Independent installation, lower-privilege live tests, public video, and Devpost submission remain open.
+
+</details>
