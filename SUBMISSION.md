@@ -1,4 +1,4 @@
-# Shiftpow judge package — draft
+# Shiftpow judge package
 
 **Category:** Apps for Specialized Industries  
 **Tagline:** Keep your business running when the grid doesn't.
@@ -23,7 +23,7 @@ Independent judge installation; production approval and Jira execution; lower-pr
 
 ## Judge walkthrough
 
-1. Install the app in Jira and Confluence using the production distribution link once sharing and the accurate personal-data disclosure are configured. The link does not exist yet.
+1. Install the app in Jira and Confluence using the signed production distribution link in [JUDGE_INSTALL_URL.txt](JUDGE_INSTALL_URL.txt). The link was opened and displayed the Shiftpow installation page; an installation on an independent site has not been verified.
 2. Open the Shiftpow Jira global page. In **Demonstration**, compare the fictional outage with the infeasible case. The infeasible case should have no recommended plan.
 3. In **Workspace**, load the clearly labeled fictional SPOW setup. Review its kW capacities, kWh reserves, costs in NGN, circuits, mandatory cold-storage load, and mapped Jira work. Save the facility.
 4. Calculate the three objectives. Report a fictional grid outage and review the frozen Jira and energy context. Approval and APPLY are distinct typed confirmations and must be performed only on the dedicated demo issues by an authorized administrator.
@@ -41,8 +41,8 @@ Independent judge installation; production approval and Jira execution; lower-pr
 4:15–4:45 — Ask Rovo for a 50% solar-reduction scenario and state that it cannot approve or execute Jira changes.  
 4:45–4:55 — Summarize what is verified and that energy inputs are manual.
 
-## Release requirements still open
+## Distribution status and remaining requirements
 
-- Correct the developer-console personal-data declaration to **Yes** and provide accurate vendor/support and privacy details. [DATA_HANDLING.md](DATA_HANDLING.md) inventories the stored fields.
-- Enable external installation sharing, obtain the actual judge link, and verify an independent installation. Automatic approval review blocked selecting “Sharing with anyone”; no setting was changed.
+- The developer console shows **Sharing with anyone**, Jira and Confluence selected, **Stores personal data: Yes**, support contact `agoziecrypto@gmail.com`, and the [public privacy notice](https://shiftpow-privacy.velvetshortbread128.chatgpt.site). The signed installation link opened a Shiftpow **Get app** page. [DATA_HANDLING.md](DATA_HANDLING.md) inventories stored fields.
+- Verify an independent installation on a site other than the owner's demo site.
 - Record and publicly upload the demonstration video, then submit the actual link and app installation instructions to Devpost before the verified deadline.

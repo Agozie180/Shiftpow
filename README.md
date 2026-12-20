@@ -45,6 +45,8 @@ The local Forge CLI is at `.tooling/node_modules/.bin/forge`. In this managed en
 - [PROGRESS.md](PROGRESS.md): verified test results and blockers.
 - [AUDIT.md](AUDIT.md): interim confirmed findings and outstanding verification.
 - [DATA_HANDLING.md](DATA_HANDLING.md): exact stored fields and disclosure limits for the release review.
+- [PRIVACY.md](PRIVACY.md): privacy notice for installation review.
+- [JUDGE_INSTALL_URL.txt](JUDGE_INSTALL_URL.txt): signed production installation link for Jira and Confluence.
 - [SUBMISSION.md](SUBMISSION.md): truthful judge copy, walkthrough, and video outline with open release requirements.
 
 ## License

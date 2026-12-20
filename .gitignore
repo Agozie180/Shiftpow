@@ -10,3 +10,4 @@ coverage/
 .aws/
 *.log
 shared/
+sites/
