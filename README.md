@@ -44,6 +44,8 @@ The local Forge CLI is at `.tooling/node_modules/.bin/forge`. In this managed en
 - [RESEARCH.md](RESEARCH.md): official platform sources, feasibility notes, and market context.
 - [PROGRESS.md](PROGRESS.md): verified test results and blockers.
 - [AUDIT.md](AUDIT.md): interim confirmed findings and outstanding verification.
+- [DATA_HANDLING.md](DATA_HANDLING.md): exact stored fields and disclosure limits for the release review.
+- [SUBMISSION.md](SUBMISSION.md): truthful judge copy, walkthrough, and video outline with open release requirements.
 
 ## License
 
