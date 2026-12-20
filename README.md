@@ -14,110 +14,147 @@
   <img src="https://img.shields.io/badge/runtime-Node.js%2022-339933" alt="Node.js 22">
 </p>
 
-Shiftpow helps a business decide what work can continue when electricity becomes scarce. It connects the energy available at a facility to its equipment, production activities, customer commitments, and Jira issues. The result is a recovery plan that a manager can inspect before authorizing any change to Jira.
+<p align="center">
+  Built for <a href="https://codegeist2026.devpost.com/"><strong>Atlassian Codegeist 2026: Build with context. Ship with confidence.</strong></a><br>
+  Apps for Specialized Industries · Manufacturing and cold-chain operations
+</p>
 
-The problem is familiar across Nigeria: a business may have grid power, diesel, solar, and batteries and still be unsure which orders it can finish during an outage. Shiftpow is designed for Nigerian businesses nationwide and for any operation facing uncertain power. **It is decision support, not a grid controller or an industrial safety system.**
+A Nigerian food manufacturer loses grid power before two customer orders are ready. The cold store must keep running. Can the production team still bake both batches and pack the second order before dispatch?
 
-![Live Shiftpow recovery result in Jira](assets/screenshots/recovery.jpg)
+**Shiftpow answers that question inside Jira.** A manager enters available power and energy, maps equipment to work items, and compares recovery schedules. Shiftpow checks each schedule against circuit limits, equipment demand and delivery windows. The manager decides whether to update Jira and can publish the outcome to Confluence.
 
-*Production Forge app, fictional Nigerian food facility. The ₦18,830 figure is an estimate from fictional input rates, not a measured saving.*
+[Installation URL file](JUDGE_INSTALL_URL.txt) · [Judge walkthrough](DEMO.md) · [Partner tools](#how-shiftpow-uses-partner-tools) · [Developer setup](#run-your-own-forge-copy) · [Release evidence](AUDIT.md)
 
-## Contents
+![Shiftpow recovery plan in Jira with estimated cost and order timings](assets/screenshots/recovery.jpg)
 
-- [Try the demo](#try-the-demo)
-- [What the app does](#what-the-app-does)
-- [Recovery workflow](#recovery-workflow)
-- [Install the deployed app](#install-the-deployed-app)
-- [Run your own Forge copy](#run-your-own-forge-copy)
-- [Architecture](#architecture)
-- [Testing and current status](#testing-and-current-status)
-- [Troubleshooting](#troubleshooting)
-- [Project documents](#project-documents)
+**Verified release on 20 December 2026** · Production 2.2.0 · Development 8.10.0 · [62 passing tests](https://github.com/Agozie180/Shiftpow/actions/runs/50651742916)
 
 ## Try the demo
 
-**If Shiftpow is already installed:** open **Jira → Apps → Shiftpow → Demonstration**, then select **Calculate recovery**. This is the quickest way to see the planner work, without saving data or touching Jira issues. Change **Scenario** to **All sources unavailable** and calculate again to see it refuse an impossible schedule. The two clicks take about ten seconds once the app is open; installing an Atlassian app takes longer.
+Open **Jira → Apps → Shiftpow (Production) → Demonstration**. Select **Grid outage with backups** and **Production continuity**, then choose **Calculate recovery**. The demonstration uses fictional inputs and makes no Jira changes. Change the objective or scenario to clear the result, then calculate again.
 
-The scenario is a **fictional Nigerian food manufacturer** with cold storage, two production batches, a packing activity, an unavailable grid, and limited diesel, solar, and battery capacity. It is not tied to Lagos or any other single state. The backup scenario schedules all three fictional activities while keeping mandatory cold storage powered. The zero-source scenario reports **No feasible plan** and offers no allocation.
+| Experiment | What to expect | What it tells the manager |
+| --- | --- | --- |
+| Production continuity | 3 of 3 activities, ₦18,830 | Both batches and packing can run alongside cold storage. |
+| Deadline protection | 3 of 3 activities, ₦18,830 | Earlier deadlines receive more weight. The same work fits in this example, although start times can differ. |
+| Minimum mandatory operating cost | 0 of 3 production activities, ₦15,050 | Keeping only mandatory loads powered defers all optional orders. |
+| All sources unavailable | No feasible plan | The planner cannot supply mandatory cold storage. No schedule is offered. |
 
-![Live feasible and infeasible Shiftpow results](assets/screenshots/recovery-flow.gif)
+The ₦3,780 difference between continuity and mandatory-only operation is the modelled extra energy cost of completing all three activities. It excludes revenue, spoilage and the cost of late deliveries. All rates are fictional. Shiftpow provides decision support. It does not control equipment or certify electrical safety.
 
-*This GIF alternates between two real production-app screenshots. It is a visual summary, not a recording of the full approval workflow.*
+![Two recorded result screens showing a feasible schedule and an impossible outage](assets/screenshots/recovery-flow.gif)
 
-For a guided Jira and Confluence exercise, see [DEMO.md](DEMO.md). The `SPOW` Jira issues mentioned there exist on the owner's demonstration site; create your own clearly marked test issues on another site.
+*The animation alternates between two captured results. Earlier screenshots may show the original app name.*
 
-## What the app does
+## How Shiftpow uses partner tools
 
-| Area | Current capability |
+Codegeist asks teams to build on Forge and integrate an Atlassian product or platform capability. Shiftpow uses Jira for the work itself, Confluence for procedures and reports, and Rovo for questions about the same records. [The manifest](manifest.yml) lists every module, handler and permission.
+
+### Atlassian Forge and Forge SQL
+
+- **Custom UI** embeds the [React application](src/main.tsx) in a Jira global page. Forge Bridge supplies the environment type and short ID. It sends requests to [server-side resolvers](src/index.ts) that check permissions and validate input.
+- **Forge functions** run the planner in the Node.js 22 runtime. The HiGHS WebAssembly solver handles the mixed-integer model. Separate TypeScript checks validate the returned schedule and energy allocations before approval.
+- **Forge SQL** keeps facility revisions, incident snapshots, recovery options, approval reservations, outcomes and audit events per installation. Short-lived execution leases coordinate retries. [Schema migrations](src/storage/schema.ts) run hourly and before facility listing or saving so a new installation can open Workspace immediately.
+
+### Jira Cloud
+
+**Jira lookup** reads an issue using the caller’s permissions. In **Workspace**, a Jira administrator maps each issue to equipment, duration, earliest start, deadline, delay impact, customer order and dependencies. The planning window uses the configured relative hours. A Jira due date is captured for reference.
+
+When an incident is reported, Shiftpow freezes each issue's ID, key, status, due date, update timestamp and previous recovery receipt. It checks for conflicting changes before execution. After approval and a separate **Apply to Jira** confirmation, Jira REST v3 writes the `shiftpow-recovery` property and sets `shiftpow-planned` or `shiftpow-deferred`. The receipt records the plan, incident, input hash, action and slot bounds. Status, due dates and unrelated labels stay intact. [Retry logic](src/domain/execution.ts) can finish a missing label after a receipt succeeds.
+
+### Confluence Cloud
+
+An administrator can verify a procedure page by numeric ID. The app checks its title again on save and freezes the ID and title with the incident. After closure, **Export report** uses the app's Confluence REST v2 access to find the requested space and publish [a report](src/domain/report.ts) containing energy observations, mapped work, procedure references, plan outcomes and lessons. A retry checks the title and incident ID in the same space before reusing an existing page. Choose a space whose readers may see those details.
+
+### Rovo and Atlassian MCP
+
+Select **Shiftpow analyst (Production)** in Rovo. The analyst uses five [read-only Forge actions](src/agent.ts). Each checks the caller's Jira administrator permission. The same action keys are declared under `rovo:mcp`. External MCP client access depends on site configuration and has not been verified. The live Rovo checks used the agent.
+
+| Action key | Inputs | Result |
+| --- | --- | --- |
+| `shiftpow-list-facilities` | None | Facility IDs, names, revision, currency and resource and issue counts |
+| `shiftpow-read-energy` | `facilityId` | Available kW, usable kWh, fuel, battery reserves, circuit IDs, cost and observation freshness |
+| `shiftpow-read-incidents` | `facilityId` | Up to 50 recent reports, their IDs, status, descriptions and Jira keys |
+| `shiftpow-read-recovery-options` | `incidentId` | Stored plan states, solver results, estimated cost, scheduled Jira keys, orders, relative hours and deferred work |
+| `shiftpow-simulate-solar` | `facilityId`, `reductionPercent` from 0 to 100, `strategy` of `continuity`, `deadline` or `cost` | Recalculates a copy with lower solar power, energy and slot forecasts. The saved facility stays unchanged. |
+
+Try asking “Which facilities can I review?” Then ask “For facility `<facilityId>`, simulate a 50% solar reduction using continuity. Which orders move?” For a historical decision, ask “Show the scheduled Jira keys, orders, hours and cost for incident `<incidentId>`.” The analyst cannot approve a plan, apply Jira changes or publish reports.
+
+**Integration boundaries.** Shiftpow uses the Forge-hosted Rovo agent and local solver. It does not call Forge LLM APIs or use Assignable Agents, Teamwork Graph, Bitbucket or Jira Service Management. Distribution uses Forge sharing. No Marketplace listing is claimed.
+
+## Verified production example
+
+On the owner's demo site, the operator reported a grid outage, approved continuity and applied the plan to dedicated fictional Jira tasks. Rovo retrieved the following schedule from the incident ID alone.
+
+| Task | Customer commitment | Hours from planning start |
+| --- | --- | --- |
+| SPOW-6 | Order A, first batch | 1–2 |
+| SPOW-7 | Order B, second batch | 7–8 |
+| SPOW-8 | Order B, packing | 13–14 |
+
+Jira REST confirmed three planned receipts and labels. All tasks remained **To Do** with no due date. The operator closed the incident and exported it twice. Both attempts returned Confluence page `3997697` in `ITO`, with one export event. [Audit evidence and limits](AUDIT.md) include the run IDs and independent readback. Use your own tasks on a different site.
+
+## Model a facility
+
+A 12 kW generator can deliver a short burst of power, but fuel limits how long it can operate. The planner checks both the kW needed in each slot and the total usable kWh. A cold-store battery cannot supply the production oven unless its circuit is configured for that equipment.
+
+| Enter in Workspace | What the planner checks |
 | --- | --- |
-| Facilities and equipment | Configure multiple facilities, circuits, equipment running and startup power in kW, and mandatory continuous loads. |
-| Energy observations | Enter timestamped grid, diesel, petrol, gas, solar, and battery availability manually. Keep power (kW), energy (kWh), fuel (litres or cubic metres), and cost (currency/kWh) separate. |
-| Jira mapping | Map real issues to equipment, half-hour durations, earliest starts, deadlines, dependencies, customer-order descriptions, responsible teams, and delay impact. |
-| Disruptions | Report a grid outage, generator failure, fuel shortage, reduced solar output, battery depletion, maintenance restriction, demand increase, or another change. Freeze the context used for planning. |
-| Recovery planning | Compare production continuity, deadline protection, and minimum mandatory operating cost over 24 hours in 30-minute slots. Return a proven feasible plan, proven infeasibility, or an explicit unknown result. |
-| Human decision and Jira execution | Review options, approve or reject with exact typed confirmation, then separately confirm Jira application. The app writes a Shiftpow issue property and a planned/deferred label, leaving Jira status and due date intact. |
-| History and Confluence | Record an outcome and audit events. Link a Confluence operating procedure; export a closed fictional or real incident report to an accessible space after a separate confirmation. |
-| Rovo | A read-only agent retrieves facility observations, incidents, and saved plans, and runs a deterministic solar-reduction calculation. It cannot approve or apply work. |
-
-Source compatibility is explicit: a battery on the cold-storage circuit is not silently added to production-circuit capacity. Fuel-powered sources are limited by both available kWh and fuel quantity. Battery plans preserve the configured reserve. Solar requires **48 nonblank kW forecasts**, one for each half-hour slot; missing forecasts are not interpreted as zero generation. Saved-facility planning rejects observations older than four hours or dated in the future.
+| Equipment circuit, startup kW, running kW and continuous-operation flag | The source can serve that circuit and cover startup and running demand. Mandatory loads remain supplied. |
+| Grid, solar, diesel, petrol, gas and battery observations | Availability, power ceiling, 48 solar forecasts where applicable, fuel limits and battery reserves constrain dispatch. |
+| Activity duration, earliest start, deadline and predecessor | The equipment is available, the predecessor finishes first and the activity fits its window. |
+| Delay impact and operating rates | Continuity maximizes scheduled value. Deadline protection gives more weight to earlier deadlines. Minimum cost minimizes energy expenditure subject to mandatory requirements. |
 
 ![Saved fictional facility equipment and resources](assets/screenshots/workspace.jpg)
 
-*The Workspace view contains a persisted fictional facility. The source timestamps are manual observations, not live meter readings.*
+*The Workspace view contains a persisted fictional facility. The source timestamps are manual observations.*
 
 ## Recovery workflow
 
-1. **Configure:** an administrator saves a facility, its equipment and compatible sources, and its Jira work mappings.
-2. **Report:** an energy disruption freezes the facility revision, resource observations, and mapped Jira issue versions into an incident.
-3. **Calculate:** the deterministic planner checks power, energy, circuit, startup, dependency, deadline, and mandatory-load constraints for each strategy. The app independently checks a returned allocation before presenting it.
-4. **Decide:** an authorized human reviews the trade-offs and types `APPROVED <plan-id>` or `REJECTED <plan-id>`. An infeasible or unknown result cannot be approved.
-5. **Apply:** a separate `APPLY <plan-id>` confirmation updates mapped Jira issues. Each issue receives a recovery receipt; execution is recorded and a partial application can be retried. Up to three changed issues are processed per action.
-6. **Close:** record whether the incident recovered or was escalated, with actual cost and duration only if known. A closed incident may be exported to Confluence using `EXPORT <incident-id>`.
+1. **Configure.** Save the facility and current observations. Keep power (kW) separate from energy (kWh). A 2 kW load running for half an hour consumes 1 kWh.
+2. **Report.** Describe the disruption. Check the newly selected incident ID, frozen revision and issue keys.
+3. **Compare.** Calculate and save each strategy you want to review. Inspect scheduled and deferred orders before deciding.
+4. **Decide.** Type `APPROVED <plan-id>` or `REJECTED <plan-id>` using the displayed ID. Only an `OPTIMAL` draft can be approved.
+5. **Apply.** Type `APPLY <plan-id>` separately. Each invocation changes at most three issues. For `APPLYING`, review the audit events and repeat the confirmed action until `APPLIED`.
+6. **Close.** Record recovery after an applied plan or escalate an unresolved incident. Leave unmeasured actual cost and duration blank. To publish, enter the Confluence space key and `EXPORT <incident-id>`.
 
-No AI model calculates the schedule or overrides mandatory constraints. The Rovo agent reads application data and invokes deterministic actions only. Jira and Confluence text is treated as untrusted input.
-
-![No feasible plan when all fictional energy sources are unavailable](assets/screenshots/infeasible.jpg)
-
-*The infeasible case refuses to relax mandatory cold-storage requirements.*
+![Infeasible result when mandatory cold storage cannot run](assets/screenshots/infeasible.jpg)
 
 ## Install the deployed app
 
-The signed [Shiftpow installation link](JUDGE_INSTALL_URL.txt) opens Atlassian's installation page for Jira and Confluence. An administrator can install it on a development site and then open **Jira → Apps → Shiftpow**. Install in Confluence as well if you want to export incident reports. The link was opened and its installation page rendered, but installation on an independent second site has **not** been verified.
-
-After installation:
-
-1. Run the safe Demonstration tab first. It does not write to Jira.
-2. Open Workspace as a Jira administrator. Save a facility and timestamped sources. For solar, enter 48 comma-separated half-hour kW values; for diesel or petrol, use litres and litres/kWh; for gas, use cubic metres and cubic metres/kWh.
-3. Create your own test Jira issues and map them in Workspace. The fictional `SPOW` keys work only on the owner's demo site.
-4. Report a fictional disruption, calculate the three strategies, and inspect the plan and audit trail. Apply only to issues you are authorized to use for testing.
-
-Forge SQL storage is scoped to each app installation. The app initializes its schema on the first facility list or save. Shiftpow does not require an external database or a smart-meter account.
+1. Open [JUDGE_INSTALL_URL.txt](JUDGE_INSTALL_URL.txt), copy the entire signed URL and open it in a browser. A site administrator should select a test site and install Shiftpow for Jira and Confluence. Review the [privacy notice](PRIVACY.md) and [data inventory](DATA_HANDLING.md).
+2. Open **Shiftpow (Production)** under Jira Apps and try **Demonstration**. The owner's existing site requires separate access. Installing on your own site gives you independent storage.
+3. For a writable exercise, create one to three disposable tasks. As a Jira administrator, enter their keys under **Workspace → Demo Jira keys**. Choose **Check issues and load fictional setup**, review the estimates, then **Save facility**. Follow the [full walkthrough](DEMO.md).
+4. For a custom facility, supply 48 half-hour solar forecasts, fuel quantities and consumption rates where applicable, battery reserves and compatible circuits. Refresh observations older than four hours before planning.
 
 ## Run your own Forge copy
 
-Use this path if you want to develop or modify the source rather than install the existing deployed app.
+Use this path to run a separate developer installation.
 
-**Requirements:** Node.js 22, npm, an Atlassian developer account, a Jira development site, and the official [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/). A Confluence installation is needed only for report export. Keep your Forge API token outside Git and out of chat.
+**Requirements:** Node.js 22, npm, an Atlassian developer account, a Jira development site, and the official [Forge CLI](https://developer.atlassian.com/platform/forge/getting-started/). Install in Confluence to verify procedure references and export reports. Keep your Forge API token outside Git and out of chat.
 
 ```sh
 git clone https://github.com/Agozie180/Shiftpow.git
 cd Shiftpow
+git switch --detach 92b1c14  # Optional, to reproduce the verified release
 npm ci
 npm test
 npm run typecheck
 npm run lint
 npm run build
 forge login
-forge register
+forge register  # Only for a new, independently registered copy
 forge lint
-forge deploy --environment development
+npm run deploy:development
 forge install --environment development --site your-site.atlassian.net --product Jira
 forge install --environment development --site your-site.atlassian.net --product Confluence
 ```
 
-`forge register` is for a developer making their **own** copy. Check that it replaces the repository's existing `app.id` in `manifest.yml` with your new app ID before deploying. If you are a collaborator on the existing registered app, use the authorized app ID and skip registration. The source is a Forge Custom UI: `npm run build` produces the `dist/` resource consumed by Forge, but opening a Vite page alone cannot exercise Forge SQL, Jira, Confluence, or Rovo.
+`forge register` is for a developer making their **own** copy. Check that it replaces the repository's existing `app.id` in `manifest.yml` with your new app ID before deploying. If you are a collaborator on the existing registered app, use the authorized app ID and skip registration. The deployment scripts label the Jira page, analyst and MCP tools for development, staging or production. Run `npm run deploy:staging` or `npm run deploy:production` only for the corresponding release. Redeploy each existing environment to replace its old labels. A direct Forge deployment without SHIFTPOW_STAGE shows Unlabelled. Check the runtime environment and short ID in the app header before applying a plan.
 
-After deployment, choose Shiftpow under Jira Apps. Use the Demonstration tab for a read-only smoke test, then use Workspace with your own test Jira project. If Forge reports changed scopes after a deployment, upgrade the Jira and Confluence installations through the CLI before retesting.
+**Local builds.** `npm run build` produces the `dist/` resource consumed by Forge, but opening a Vite page alone cannot exercise Forge SQL, Jira, Confluence, or Rovo.
+
+After deployment, choose the matching environment under Jira Apps. Use the Demonstration tab for a read-only smoke test, then use Workspace with your own test Jira project. If Forge reports changed scopes after a deployment, upgrade the Jira and Confluence installations through the CLI before retesting.
 
 ## Architecture
 
@@ -126,21 +163,21 @@ Jira global page (React Custom UI)
        │ Forge bridge calls
        ▼
 Forge resolver ── authorization, validation, incident and approval services
-       ├── Forge SQL: facilities, snapshots, plans, receipts, audit events
+       ├── Forge SQL: facilities, snapshots, plans, outcomes, audit events
        ├── Jira REST: issue lookup and explicitly approved issue updates
        ├── Confluence REST: procedure lookup and confirmed report export
-       └── pure TypeScript planner: HiGHS mixed-integer model + independent feasibility check
+       └── TypeScript planner: HiGHS mixed-integer model + independent feasibility check
 
 Rovo agent and rovo:mcp declaration ── read-only Forge actions over saved data and planner
 ```
 
-`src/domain/` holds validated models, energy calculations, the planner, and its independent checker. `src/storage/` contains Forge SQL repositories and schema migration. `src/index.ts` handles Forge resolver calls and Atlassian adapters; `src/agent.ts` contains read-only Rovo actions. `src/main.tsx` and `src/FacilityEditor.tsx` provide the UI. `manifest.yml` declares the Jira page, Forge functions, Rovo modules, SQL, and scopes.
+`src/domain/` holds validated models, energy calculations, the planner, and its independent checker. `src/storage/` contains Forge SQL repositories and schema migration. `src/index.ts` handles Forge resolver calls and Atlassian adapters. `src/agent.ts` contains read-only Rovo actions. `src/main.tsx` and `src/FacilityEditor.tsx` provide the UI. `manifest.yml` declares the Jira page, Forge functions, Rovo modules, SQL, and scopes.
 
-The solver uses 48 half-hour slots and a bounded mixed-integer formulation. `OPTIMAL` means the configured model was solved and the allocation passed the independent check; `INFEASIBLE` means the mandatory constraints cannot all be met; `UNKNOWN` means no result was proven in the allotted run. These statements apply to the **entered snapshot and model**, not to the physical state of a facility.
+The solver uses 48 half-hour slots and a bounded mixed-integer formulation. `OPTIMAL` means the configured model was solved and the allocation passed the independent check. `INFEASIBLE` means the mandatory constraints cannot all be met. `UNKNOWN` means the result could not be verified, for example after a timeout. These statements apply only to the **entered snapshot and model**.
 
 ## Testing and current status
 
-The repository CI runs `npm ci`, 49 automated tests, TypeScript typecheck, ESLint, and a Vite production build. Forge lint also reported no issues in the latest local verification. To repeat the code checks:
+The repository CI runs `npm ci`, the automated tests, TypeScript typecheck, ESLint, and a Vite production build. Run `forge lint` with a signed-in Forge CLI before deploying. To repeat the code checks:
 
 ```sh
 npm ci
@@ -151,14 +188,15 @@ npm run build
 forge lint
 ```
 
-On the owner's Atlassian development site, a fictional incident was approved and applied to three `SPOW` issues. Jira REST readback confirmed the Shiftpow properties and labels; issue status and due dates were preserved. A fictional closed-incident report was created in Confluence and independently read back. In the installed production app, the fictional backup scenario produced three scheduled activities at an estimated **₦18,830**, and the zero-source scenario returned **No feasible plan**. The images on this page came from that production UI. [PROGRESS.md](PROGRESS.md) records the dates and exact evidence.
-
-**Open verification gates:** an independent judge installation, live lower-privilege permission testing, live concurrent Jira application, an external MCP client invocation, and Marketplace publication. `rovo:mcp` is declared in the manifest but externally disabled by default and has not been exercised by a client. An official Teamwork Graph integration is not implemented. No public YouTube demo or Devpost submission is claimed here. No physical operations, customer adoption, or measured savings are claimed.
+The [release checks](AUDIT.md) cover the local suite, GitHub CI, authenticated Forge lint and live tests on the owner's Jira and Confluence site. Independent installation, live non-admin behavior, simultaneous execution and external MCP invocation remain unverified.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
+| An issue has a receipt this deployment cannot verify | Use a fresh test key or return to the original environment. Never clear another deployment's receipt to force a run. |
+| Rovo shows more than one entry | Match the environment suffix to Jira, then verify the facility and incident ID. Duplicate entries within an environment were observed. |
+| A saved incident uses old inputs | Refresh the facility, save and report a new incident. Prior snapshots preserve the original inputs and currency. |
 | `forge` is not found | Install the official Forge CLI and confirm `forge --version`. The repository's `.tooling/` directory is local and ignored by Git. |
 | App page is blank or old after deploy | Run `npm run build`, deploy again, then check the installation environment and upgrade if scopes changed. |
 | Workspace rejects a plan as stale | Refresh manually observed resource values and save the facility; snapshots older than four hours are rejected. |
@@ -170,7 +208,7 @@ On the owner's Atlassian development site, a fictional incident was approved and
 ## Project documents
 
 - [DEMO.md](DEMO.md) — fictional Nigerian facility and judge walkthrough.
-- [PLAN.md](PLAN.md) — design, data flow, phase gates, and threat model.
+- [PLAN.md](PLAN.md) — design, data flow, safeguards and remaining work.
 - [RESEARCH.md](RESEARCH.md) — platform sources and business context.
 - [PROGRESS.md](PROGRESS.md) — dated implementation and test evidence.
 - [AUDIT.md](AUDIT.md) — confirmed findings and remaining checks.

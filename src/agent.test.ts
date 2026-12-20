@@ -82,3 +82,13 @@ describe('read-only Shiftpow Rovo actions', () => {
     expect(original.capacityKW).toBeGreaterThan(reduced.capacityKW);
   });
 });
+
+it('identifies scheduled work by Jira key and order with relative hours', async () => {
+  const activity = { id: 'internal', jiraIssueKey: 'DEMO-4', customerOrder: 'Order A' };
+  state.incident!.snapshot = { facility: { currency: 'NGN', activities: [activity] } };
+  state.plans = [{ result: { status: 'OPTIMAL', cost: 250,
+    activities: [{ activityId: 'internal', startSlot: 2, endSlot: 4 }] } }];
+  expect(await readRecoveryOptions({ incidentId: state.incident!.id })).toMatchObject({
+    options: [{ scheduledWork: [{ jiraIssueKey: 'DEMO-4', order: 'Order A', startHour: 1, finishHour: 2 }] }],
+  });
+});
