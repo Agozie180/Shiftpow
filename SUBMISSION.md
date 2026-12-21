@@ -19,8 +19,8 @@ Shiftpow runs on Atlassian Forge. A Jira global page collects facility and order
 | Event consideration | Demonstrable evidence |
 | --- | --- |
 | Best Agents | The production Rovo agent returned the three correct Jira keys, order names, start and finish hours, plan state and cost from an incident ID. |
-| Best app with Atlassian MCP | The Forge manifest declares five read-only tools. Verify access from an external client before claiming a successful external demonstration. |
-| Teamwork Graph and Marketplace | No Graph integration or Marketplace listing evidence. Forge sharing provides judge access. |
+| Best app with Atlassian MCP | The Forge manifest declares six read-only tools. Verify access from an external client before claiming a successful external demonstration. |
+| Teamwork Graph and Marketplace | The app queries incoming blockers. A live matching result and a public Marketplace listing remain unverified. Forge sharing provides judge access. |
 
 ## Suggested video · 4 minutes 40 seconds
 
@@ -33,8 +33,6 @@ Shiftpow runs on Atlassian Forge. A Jira global page collects facility and order
 | 3:00–3:45 | Closed incident and Confluence report | Show the frozen procedure and leave unmeasured outcomes blank. |
 | 3:45–4:40 | Rovo retrieval and solar simulation | Compare the stored result with a hypothetical scenario and identify the human decision point. |
 
-## Submission checklist
+## Submitted materials
 
-- The developer console previously showed **Sharing with anyone** for Jira and Confluence and **Stores personal data** set to **Yes**. Recheck the [privacy notice](https://shiftpow-privacy.velvetshortbread128.chatgpt.site) and signed installation URL from an independent site.
-- Publish a public YouTube demonstration under five minutes. Include the video URL, installation link, category, technology explanation and applicable bonus evidence in the [Devpost form](https://codegeist2026.devpost.com/).
-- Confirm submission before the deadline. This repository records the technical evidence only. It does not establish submission or prize eligibility.
+[Devpost entry](https://devpost.com/software/shiftpow) · [YouTube demo](https://youtu.be/-ZA5bblzxoU) · [Current deployment and verification limits](AUDIT.md)

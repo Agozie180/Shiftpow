@@ -109,3 +109,19 @@ it('selects the new report, clears prior work, and keeps historical currency', a
   await change('#facility-select', '');
   expect(document.body.textContent).not.toContain('New generator fault');
 });
+
+it('shows visible blockers, clears them on edit and preserves Jira on graph failure', async () => {
+  await click('Jira lookup');
+  await enter('#issue-key', 'FOOD-1');
+  const issue = { key: 'FOOD-1', summary: 'Pack batch', status: 'To Do' };
+  bridge.mockResolvedValueOnce({ found: true, issue, blockers: { titles: ['Bake first'], more: true } });
+  await click('Look up');
+  expect(document.body.textContent).toContain('Bake first');
+  expect(document.body.textContent).toContain('More links');
+  await enter('#issue-key', 'FOOD-2');
+  expect(document.body.textContent).not.toContain('Bake first');
+  bridge.mockResolvedValueOnce({ found: true, issue: { ...issue, key: 'FOOD-2' }, blockers: null });
+  await click('Look up');
+  expect(document.body.textContent).toContain('Pack batch');
+  expect(document.body.textContent).toContain('Blocker lookup unavailable');
+});

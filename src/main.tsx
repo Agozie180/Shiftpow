@@ -5,7 +5,7 @@ import type { PlannerInput, PlannerResult, Strategy } from './domain/planner';
 import './styles.css';
 import { FacilityEditor } from './FacilityEditor';
 
-type IssueLookup = { found: false } | { found: true; issue: { key: string; summary: string; status: string; dueDate: string | null; updatedAt: string | null } };
+type IssueLookup = { found: false } | { found: true; blockers: { titles: string[]; more: boolean } | null; issue: { key: string; summary: string; status: string; dueDate: string | null; updatedAt: string | null } };
 
 function App() {
   const [view, setView] = useState<'demo' | 'workspace' | 'jira'>('demo');
@@ -124,6 +124,15 @@ function App() {
       <form className="actions" onSubmit={lookUpIssue}><label htmlFor="issue-key">Issue key</label><input id="issue-key" value={issueKey} onChange={(event) => { lookup.current++; setIssueLookup(null); setIssueError(null); setIssueKey(event.target.value); }} placeholder="PROJECT-123" required /><button type="submit">Look up</button></form>
       {issueError && <div role="alert" className="status error">{issueError}</div>}
       {issueLookup && <div role="status" className="status">{issueLookup.found ? <><strong>{issueLookup.issue.key}</strong> · {issueLookup.issue.summary} · {issueLookup.issue.status}{issueLookup.issue.dueDate ? ` · Due ${issueLookup.issue.dueDate}` : ''}</> : 'Issue not found or not visible to you.'}</div>}
+      {issueLookup?.found && <section aria-label="Teamwork Graph dependencies">
+        <h3>Blocking work · Teamwork Graph</h3>
+        {!issueLookup.blockers ? <p>Blocker lookup unavailable. Check linked work in Jira.</p> :
+          issueLookup.blockers.titles.length ? <>
+            <ul>{issueLookup.blockers.titles.map((title, i) => <li key={i}>{title}</li>)}</ul>
+            {issueLookup.blockers.more && <p>More links are available in Jira.</p>}
+            <p>Check each blocker’s status in Jira before scheduling. These links do not change the plan.</p>
+          </> : <p>No visible blocker links returned. Visibility depends on your permissions.</p>}
+      </section>}
     </section>
     }
     {view === 'workspace' && <FacilityEditor />}

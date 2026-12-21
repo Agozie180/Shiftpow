@@ -1,6 +1,6 @@
 # Shiftpow data inventory
 
-Production 2.2.0 · Development 8.10.0 · [Privacy notice](PRIVACY.md)
+Production 3.0.0 · Development 9.0.0 · [Privacy notice](PRIVACY.md)
 
 ## Where data goes
 
@@ -8,12 +8,13 @@ Production 2.2.0 · Development 8.10.0 · [Privacy notice](PRIVACY.md)
 | --- | --- | --- |
 | Demonstration | Fictional resources, tasks, objective and scenario | The planner returns a result to the page without saving a facility or changing Jira. |
 | Jira lookup and demo checks | Issue key, summary, status, due date, update time and prior receipt as needed | Jira REST runs as the caller. The administrator-only demo check returns validated keys before saving. |
+| Teamwork Graph | Numeric Jira issue ID, site ID and incoming blocker titles | Queried as the caller. The lookup does not save blocker titles to Forge SQL. |
 | Save facility | Name, currency, equipment, circuits, resource observations, costs, fuel, reserves, forecasts, Jira mappings, order and team text, procedure IDs and titles | Forge SQL keeps the saved configuration and revision per installation. |
 | Report disruption | Facility snapshot, disruption type and description, issue IDs, keys, status, due dates, timestamps and previous receipts | Forge SQL retains the frozen inputs and reporter's Atlassian account ID. |
 | Plan and decide | Input hash, solver status, allocations, schedule, estimate, decision, actor and times | Forge SQL stores plans, approval reservations and audit events. |
 | Apply | Plan and incident IDs, input hash, action, slot boundaries and slot duration | Jira stores the `shiftpow-recovery` property and planned or deferred label. Forge SQL records execution events. |
 | Close and export | Resolution, optional actual cost and hours, lessons, plan summaries, procedure references, mapped work and observations | Forge SQL stores the outcome. A confirmed export publishes a page under the app identity. The export audit records the page, space and actor. |
-| Rovo | Selected facility details, observations, incident history, mapped keys, scheduled orders and simulation results | Administrator-gated actions return read-only results. The same actions appear in the MCP declaration. External client use remains unverified. |
+| Rovo | Selected facility details, observations, incident history, mapped keys, scheduled orders, blocker titles, procedure references, cost comparisons and simulation results | Administrator-gated actions return read-only results. The same actions appear in the MCP declaration. External client use remains unverified. |
 
 ## Access and lifecycle
 

@@ -27,8 +27,8 @@ Choose **Check issues and load fictional setup**. This checks Jira visibility an
 
 | Owner's installation only | Environment prefix | Dedicated test keys |
 | --- | --- | --- |
-| Production 2.2.0 | `6D09C46A` | `SPOW-6, SPOW-7, SPOW-8` |
-| Development 8.10.0 | `152C7E27` | `SPOW-1, SPOW-2, SPOW-3` |
+| Production 3.0.0 | `6D09C46A` | `SPOW-6, SPOW-7, SPOW-8` |
+| Development 9.0.0 | `152C7E27` | `SPOW-1, SPOW-2, SPOW-3` |
 
 The original development receipts are visible to both installations through Jira. Each installation has its own SQL history. If the app cannot verify a receipt, switch to its owning environment or use fresh test issues. Do not delete the property. Use the same keys in the same order to refresh the matching fictional setup. Observations expire after four hours.
 
@@ -49,3 +49,12 @@ Enter the test space key and `EXPORT <incident-id>`. Choose **Export report** an
 ## 5. Ask Rovo to verify the decision
 
 Choose the analyst with the same environment suffix as the app. If multiple matches appear, verify the facility and incident ID first. Ask “Retrieve the stored recovery options for incident `<incident-id>`. Show the state, cost, Jira keys, customer orders and hours.” Compare against the [production record](AUDIT.md#production-record). A separate solar simulation uses current saved observations, so refresh stale estimates first.
+
+
+## Verify blocker direction and external access
+
+1. Use two disposable Jira issues. Link the baking issue so it **blocks** packing. Record both keys and the exact baking summary.
+2. In Shiftpow → Jira lookup, look up packing. Check for the baking summary under **Blocking work · Teamwork Graph**. Reverse the lookup to check direction. An empty list alone cannot verify the integration.
+3. In Atlassian Administration, select Apps → Sites → your site → Connected apps → Shiftpow. Review which [MCP tools](https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/) your site permits. External exposure is off by default.
+4. For this published Forge build, connect an OAuth-capable MCP client to `https://mcp.atlassian.com/forge/576c3c6f-4c89-4006-b5fd-5b5490968b5d`. For your own build, substitute your app UUID. Choose the same site and a Jira administrator account.
+5. Run `tools/list`. Use the returned blocker tool name in `tools/call` with the packing key as `key`. Compare the title with step 2. Record the tool name, site, timestamp and matching result without tokens. A Rovo chat response or OAuth challenge alone does not establish external invocation.

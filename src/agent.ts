@@ -1,3 +1,4 @@
+import { workContext } from './workContext';
 import api, { route } from '@forge/api';
 import { z } from 'zod';
 import { getFacility, listFacilities } from './storage/facilities';
@@ -56,20 +57,31 @@ export async function readIncidentHistory(payload: unknown): Promise<unknown> {
   }));
 }
 
+export async function checkBlockers(payload: unknown) {
+  await requireAdministrator();
+  return workContext(payload);
+}
+
 export async function readRecoveryOptions(payload: unknown): Promise<unknown> {
   await requireAdministrator();
   const { incidentId } = z.object({ incidentId: z.uuid() }).parse(payload);
   const incident = await getIncident(incidentId);
   if (!incident) throw new Error('Incident was not found.');
   const plans = await listRecoveryPlans(incidentId);
+  const baseline = plans.find(plan => plan.strategy === 'cost' && plan.result.status === 'OPTIMAL'
+    && plan.state !== 'REJECTED' && plan.state !== 'FAILED');
+  const minimum = baseline?.result.status === 'OPTIMAL' ? baseline.result.cost : undefined;
   return { incidentId, facilityId: incident.facilityId, incidentStatus: incident.status,
+    incidentProcedureReferences: incident.snapshot.facility.operatingProcedures ?? [],
     source: 'Persisted deterministic Shiftpow solver results',
     options: plans.map((plan) => {
       const result = plan.result;
       return { id: plan.id, strategy: plan.strategy, state: plan.state,
       solverStatus: result.status,
       ...(result.status === 'OPTIMAL'
-        ? { estimatedEnergyCost: result.cost, currency: incident.snapshot.facility.currency,
+        ? { ...(minimum === undefined ? {} : { baselinePlanId: baseline?.id,
+            extraCostVsMandatory: Math.round((result.cost - minimum) * 100) / 100 }),
+          estimatedEnergyCost: result.cost, currency: incident.snapshot.facility.currency,
           scheduledWork: result.activities.map(planned => {
               const item = incident.snapshot.facility.activities.find(entry => entry.id === planned.activityId);
               return { jiraIssueKey: item?.jiraIssueKey, order: item?.customerOrder,

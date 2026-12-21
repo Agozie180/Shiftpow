@@ -27,7 +27,7 @@ A Nigerian food manufacturer loses grid power before two customer orders are rea
 
 ![Shiftpow recovery plan in Jira with estimated cost and order timings](assets/screenshots/recovery.jpg)
 
-**Verified release on 20 December 2026** · Production 2.2.0 · Development 8.10.0 · [62 passing tests](https://github.com/Agozie180/Shiftpow/actions/runs/50651742916)
+**Deployed 21 December 2026** · Production 3.0.0 · Development 9.0.0 · [68 tests](AUDIT.md) · [Devpost](https://devpost.com/software/shiftpow) · [Video](https://youtu.be/-ZA5bblzxoU)
 
 ## Try the demo
 
@@ -66,21 +66,28 @@ When an incident is reported, Shiftpow freezes each issue's ID, key, status, due
 
 An administrator can verify a procedure page by numeric ID. The app checks its title again on save and freezes the ID and title with the incident. After closure, **Export report** uses the app's Confluence REST v2 access to find the requested space and publish [a report](src/domain/report.ts) containing energy observations, mapped work, procedure references, plan outcomes and lessons. A retry checks the title and incident ID in the same space before reusing an existing page. Choose a space whose readers may see those details.
 
+### Teamwork Graph
+
+Open **Jira lookup** and enter a packing issue key. Shiftpow reads the issue as the caller and asks [Teamwork Graph](https://developer.atlassian.com/platform/teamwork-graph/curated-queries/) which work blocks it. For example, if baking blocks packing, look up packing to see the baking task. Check whether that task is resolved before adding it as a planning dependency. Links never change a schedule automatically.
+
+[The lookup](src/workContext.ts) uses the installation cloud ID and numeric Jira ID with the `BLOCKED_BY` filter. It displays up to ten titles. An empty list means no links were returned within the caller’s visibility. An unavailable result leaves Jira details visible. Upgrading from v2 requires approval for `read:graph:issue:jira` and an upgrade of both product installations.
+
 ### Rovo and Atlassian MCP
 
-Select **Shiftpow analyst (Production)** in Rovo. The analyst uses five [read-only Forge actions](src/agent.ts). Each checks the caller's Jira administrator permission. The same action keys are declared under `rovo:mcp`. External MCP client access depends on site configuration and has not been verified. The live Rovo checks used the agent.
+Select **Shiftpow analyst (Production)** in Rovo. The analyst uses six [read-only Forge actions](src/agent.ts). Each checks the caller's Jira administrator permission. The same action keys are declared under `rovo:mcp`. External MCP client access depends on site configuration and has not been verified. The live Rovo checks used the agent.
 
 | Action key | Inputs | Result |
 | --- | --- | --- |
+| `shiftpow-check-blockers` | `key` | Current Jira details and visible incoming blocker links |
 | `shiftpow-list-facilities` | None | Facility IDs, names, revision, currency and resource and issue counts |
 | `shiftpow-read-energy` | `facilityId` | Available kW, usable kWh, fuel, battery reserves, circuit IDs, cost and observation freshness |
 | `shiftpow-read-incidents` | `facilityId` | Up to 50 recent reports, their IDs, status, descriptions and Jira keys |
-| `shiftpow-read-recovery-options` | `incidentId` | Stored plan states, solver results, estimated cost, scheduled Jira keys, orders, relative hours and deferred work |
+| `shiftpow-read-recovery-options` | `incidentId` | Stored plan states, solver results, estimated cost, scheduled Jira keys, orders, relative hours, deferred work, procedure references and the cost difference when an eligible mandatory plan exists |
 | `shiftpow-simulate-solar` | `facilityId`, `reductionPercent` from 0 to 100, `strategy` of `continuity`, `deadline` or `cost` | Recalculates a copy with lower solar power, energy and slot forecasts. The saved facility stays unchanged. |
 
 Try asking “Which facilities can I review?” Then ask “For facility `<facilityId>`, simulate a 50% solar reduction using continuity. Which orders move?” For a historical decision, ask “Show the scheduled Jira keys, orders, hours and cost for incident `<incidentId>`.” The analyst cannot approve a plan, apply Jira changes or publish reports.
 
-**Integration boundaries.** Shiftpow uses the Forge-hosted Rovo agent and local solver. It does not call Forge LLM APIs or use Assignable Agents, Teamwork Graph, Bitbucket or Jira Service Management. Distribution uses Forge sharing. No Marketplace listing is claimed.
+**Integration boundaries.** Shiftpow uses the Forge-hosted Rovo agent and local solver. It does not call Forge LLM APIs or use Assignable Agents, Bitbucket or Jira Service Management. Distribution uses Forge sharing. No Marketplace listing is claimed.
 
 ## Verified production example
 

@@ -1,6 +1,19 @@
 # Shiftpow release verification
 
-20 December 2026 · [Source revision 92b1c14](https://github.com/Agozie180/Shiftpow/commit/92b1c1468cce79d4a938f9b0e2438d1a7e8bdf0f) · [GitHub CI](https://github.com/Agozie180/Shiftpow/actions/runs/50651742916)
+## 21 December 2026 · Production 3.0.0 and development 9.0.0
+
+Forge reported both Jira and Confluence up to date in both environments. The approved additional scope was `read:graph:issue:jira`. The local suite passed 68 tests across 13 files, including mocked Graph direction, missing access, partial errors, stale UI clearing, administrator checks and cost comparisons. TypeScript, ESLint and Vite passed.
+
+| Check | Evidence and limit |
+| --- | --- |
+| Live Jira | The eight SPOW test issues returned no links. No positive blocker fixture was present. |
+| Teamwork Graph | Direct API-token request returned HTTP 401. The service requires a supported user context. A positive Forge lookup remains outstanding. |
+| External MCP | The app-specific endpoint returned HTTP 401 on initialize and advertised an OAuth authorization server. Discovery metadata was accessible. No authenticated tool result yet. |
+| Marketplace | Public Cloud search found no exact Shiftpow listing. Private review status is unknown. Forge sharing remains the installation path. |
+
+See [the verification steps](DEMO.md#verify-blocker-direction-and-external-access). The following production run predates these changes.
+
+## 20 December 2026 · [Source revision 92b1c14](https://github.com/Agozie180/Shiftpow/commit/92b1c1468cce79d4a938f9b0e2438d1a7e8bdf0f) · [GitHub CI](https://github.com/Agozie180/Shiftpow/actions/runs/50651742916)
 
 The local suite passed 62 tests in 12 files. TypeScript, ESLint, the Vite build and authenticated Forge lint passed. The development and production releases ran on the owner's Jira and Confluence site with fictional work. These results cover software behavior and estimated costs only.
 

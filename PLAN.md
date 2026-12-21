@@ -1,6 +1,6 @@
 # Shiftpow design and release plan
 
-Production 2.2.0 and development 8.10.0 implement the recovery path below. See the [release audit](AUDIT.md) for live evidence and [judge guide](DEMO.md) for a reproducible exercise.
+Production 3.0.0 and development 9.0.0 implement the recovery path below. See the [release audit](AUDIT.md) for live evidence and [judge guide](DEMO.md) for a reproducible exercise.
 
 ## Decision model
 

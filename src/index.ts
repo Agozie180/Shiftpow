@@ -1,3 +1,4 @@
+import { workContext } from './workContext';
 import Resolver from '@forge/resolver';
 import { z } from 'zod';
 import { fictionalFoodFacility, fictionalInfeasibleFacility } from './domain/demo';
@@ -77,18 +78,7 @@ resolver.define('lookupProcedure', async (request) => {
   return { pageId, title: page.title };
 });
 
-resolver.define('lookupIssue', async (request) => {
-  const key = z.string().regex(/^[A-Z][A-Z0-9_]*-[1-9][0-9]*$/).parse(request.payload?.key);
-  const response = await api.asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary,status,duedate,updated`);
-  if (response.status === 404) return { found: false as const };
-  if (!response.ok) throw new Error(`Jira issue lookup failed (${response.status}).`);
-  const body = await response.json() as { id: string; key: string; fields: { summary: string; status?: { name: string }; duedate?: string | null; updated?: string } };
-  return { found: true as const, issue: {
-    id: body.id, key: body.key, summary: body.fields.summary,
-    status: body.fields.status?.name ?? 'Unknown', dueDate: body.fields.duedate ?? null,
-    updatedAt: body.fields.updated ?? null,
-  } };
-});
+resolver.define('lookupIssue', request => workContext(request.payload));
 
 resolver.define('planConfiguredFacility', async (request) => {
   await requireJiraAdmin();

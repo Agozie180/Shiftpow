@@ -24,7 +24,7 @@ vi.mock('./domain/planner', () => ({ planRecovery: async (input: Record<string, 
   return { status: 'INFEASIBLE', reason: 'Mandatory load cannot be supplied.' };
 } }));
 
-import { listFacilitySummaries, readEnergy, readIncidentHistory, readRecoveryOptions, simulateSolarReduction } from './agent';
+import { checkBlockers, listFacilitySummaries, readEnergy, readIncidentHistory, readRecoveryOptions, simulateSolarReduction } from './agent';
 
 beforeEach(() => {
   const demo = fictionalFoodFacility();
@@ -91,4 +91,19 @@ it('identifies scheduled work by Jira key and order with relative hours', async 
   expect(await readRecoveryOptions({ incidentId: state.incident!.id })).toMatchObject({
     options: [{ scheduledWork: [{ jiraIssueKey: 'DEMO-4', order: 'Order A', startHour: 1, finishHour: 2 }] }],
   });
+});
+
+it('computes the incremental estimate only with a usable mandatory plan', async () => {
+  state.plans.push({ id: 'second', strategy: 'continuity', state: 'DRAFT',
+    result: { status: 'OPTIMAL', cost: 18830, activities: [] } });
+  const read = () => readRecoveryOptions({ incidentId: state.incident!.id });
+  expect(await read()).toMatchObject({ options: [{ extraCostVsMandatory: 0 },
+    { baselinePlanId: 'plan-1', extraCostVsMandatory: 3780 }] });
+  state.plans[0].state = 'REJECTED';
+  expect(JSON.stringify(await read())).not.toContain('extraCostVsMandatory');
+});
+
+it('checks administrator permission before a Rovo or MCP blocker request', async () => {
+  state.admin = false;
+  await expect(checkBlockers({ key: 'SPOW-6' })).rejects.toThrow(/administrator/);
 });

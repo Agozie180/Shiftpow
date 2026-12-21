@@ -1,5 +1,9 @@
 # Shiftpow release history
 
+## 21 December 2026 · Production 3.0.0 and development 9.0.0
+
+Added Teamwork Graph blocker lookup, a sixth Rovo/MCP action, incident procedure references and incremental cost comparisons. Updated Jira and Confluence installations. [Release checks and outstanding live tests](AUDIT.md).
+
 ## 20 December 2026 · Production 2.2.0 and development 8.10.0
 
 [Release source](https://github.com/Agozie180/Shiftpow/commit/92b1c1468cce79d4a938f9b0e2438d1a7e8bdf0f) · [CI run 27](https://github.com/Agozie180/Shiftpow/actions/runs/50651742916) · [Live verification](AUDIT.md)
