@@ -1,6 +1,12 @@
 # Shiftpow release verification
 
-## 21 December 2026 · Production 3.0.0 and development 9.0.0
+## Live blocker check · 21 December 2026
+
+Production 3.1.0 and development 9.5.0 both passed the same signed-in lookup. The Jira REST check confirmed that fictional Batch B (SPOW-7) blocks Packing (SPOW-8). Looking up SPOW-8 returned **SPOW-7 · FICTIONAL Shiftpow Production — Batch B**. Looking up SPOW-7 returned **No visible blocker links returned**. The test link remains available for repeat checks.
+
+The deployed schema rejected `JiraWorkItem.title` and the preview server rejected the `kinds` filter. The app now queries hierarchy IDs, matches same-site graph neighbours against incoming Jira Blocks links, and reads summaries from Jira as the caller. If an expected blocker is absent from the graph result, the app reports the lookup as unavailable. The local suite passed 70 tests.
+
+## Earlier checks · Production 3.0.0 and development 9.0.0
 
 Forge reported both Jira and Confluence up to date in both environments. The approved additional scope was `read:graph:issue:jira`. The local suite passed 68 tests across 13 files, including mocked Graph direction, missing access, partial errors, stale UI clearing, administrator checks and cost comparisons. TypeScript, ESLint and Vite passed.
 

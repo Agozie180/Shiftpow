@@ -27,7 +27,7 @@ A Nigerian food manufacturer loses grid power before two customer orders are rea
 
 ![Shiftpow recovery plan in Jira with estimated cost and order timings](assets/screenshots/recovery.jpg)
 
-**Deployed 21 December 2026** · Production 3.0.0 · Development 9.0.0 · [68 tests](AUDIT.md) · [Devpost](https://devpost.com/software/shiftpow) · [Video](https://youtu.be/-ZA5bblzxoU)
+**Deployed 21 December 2026** · Production 3.1.0 · Development 9.5.0 · [70 tests](AUDIT.md) · [Devpost](https://devpost.com/software/shiftpow) · [Video](https://youtu.be/-ZA5bblzxoU)
 
 ## Try the demo
 
@@ -70,7 +70,7 @@ An administrator can verify a procedure page by numeric ID. The app checks its t
 
 Open **Jira lookup** and enter a packing issue key. Shiftpow reads the issue as the caller and asks [Teamwork Graph](https://developer.atlassian.com/platform/teamwork-graph/curated-queries/) which work blocks it. For example, if baking blocks packing, look up packing to see the baking task. Check whether that task is resolved before adding it as a planning dependency. Links never change a schedule automatically.
 
-[The lookup](src/workContext.ts) uses the installation cloud ID and numeric Jira ID with the `BLOCKED_BY` filter. It displays up to ten titles. An empty list means no links were returned within the caller’s visibility. An unavailable result leaves Jira details visible. Upgrading from v2 requires approval for `read:graph:issue:jira` and an upgrade of both product installations.
+[The lookup](src/workContext.ts) uses the trusted Forge site and numeric Jira issue ID to query hierarchy IDs. It matches them against incoming Jira Blocks links and uses Jira summaries for the matching issues. It displays up to ten titles. An empty list means no links were returned within the caller’s visibility. An unavailable result leaves Jira details visible. Upgrading from v2 requires approval for `read:graph:issue:jira` and an upgrade of both product installations.
 
 ### Rovo and Atlassian MCP
 

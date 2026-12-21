@@ -78,7 +78,7 @@ resolver.define('lookupProcedure', async (request) => {
   return { pageId, title: page.title };
 });
 
-resolver.define('lookupIssue', request => workContext(request.payload));
+resolver.define('lookupIssue', request => workContext(request.payload, request.context.cloudId));
 
 resolver.define('planConfiguredFacility', async (request) => {
   await requireJiraAdmin();

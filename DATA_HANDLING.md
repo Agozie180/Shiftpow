@@ -1,6 +1,6 @@
 # Shiftpow data inventory
 
-Production 3.0.0 · Development 9.0.0 · [Privacy notice](PRIVACY.md)
+Production 3.1.0 · Development 9.5.0 · [Privacy notice](PRIVACY.md)
 
 ## Where data goes
 

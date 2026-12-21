@@ -1,5 +1,9 @@
 # Shiftpow release history
 
+## 21 December 2026 · Production 3.1.0 and development 9.5.0
+
+Verified the Teamwork Graph blocker direction on the fictional Jira site in both environments. See [the release evidence](AUDIT.md).
+
 ## 21 December 2026 · Production 3.0.0 and development 9.0.0
 
 Added Teamwork Graph blocker lookup, a sixth Rovo/MCP action, incident procedure references and incremental cost comparisons. Updated Jira and Confluence installations. [Release checks and outstanding live tests](AUDIT.md).

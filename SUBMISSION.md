@@ -20,7 +20,7 @@ Shiftpow runs on Atlassian Forge. A Jira global page collects facility and order
 | --- | --- |
 | Best Agents | The production Rovo agent returned the three correct Jira keys, order names, start and finish hours, plan state and cost from an incident ID. |
 | Best app with Atlassian MCP | The Forge manifest declares six read-only tools. Verify access from an external client before claiming a successful external demonstration. |
-| Teamwork Graph and Marketplace | The app queries incoming blockers. A live matching result and a public Marketplace listing remain unverified. Forge sharing provides judge access. |
+| Teamwork Graph and Marketplace | The app queries incoming blockers. Production confirmed that SPOW-7 blocks SPOW-8. No public Marketplace listing was found. Forge sharing provides judge access. |
 
 ## Suggested video · 4 minutes 40 seconds
 

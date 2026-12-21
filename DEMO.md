@@ -27,8 +27,8 @@ Choose **Check issues and load fictional setup**. This checks Jira visibility an
 
 | Owner's installation only | Environment prefix | Dedicated test keys |
 | --- | --- | --- |
-| Production 3.0.0 | `6D09C46A` | `SPOW-6, SPOW-7, SPOW-8` |
-| Development 9.0.0 | `152C7E27` | `SPOW-1, SPOW-2, SPOW-3` |
+| Production 3.1.0 | `6D09C46A` | `SPOW-6, SPOW-7, SPOW-8` |
+| Development 9.5.0 | `152C7E27` | `SPOW-1, SPOW-2, SPOW-3` |
 
 The original development receipts are visible to both installations through Jira. Each installation has its own SQL history. If the app cannot verify a receipt, switch to its owning environment or use fresh test issues. Do not delete the property. Use the same keys in the same order to refresh the matching fictional setup. Observations expire after four hours.
 
